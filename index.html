@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labor-Meister</title>
+<meta name="claude:search" content="Ein Baustoff-Prüflabor als Lernspiel und Simulator für Verfahrensmechaniker in der Steine- und Erdenindustrie. Man nimmt Aufträge an, prüft Frischbeton (Ausbreitmaß, Rohdichte, Temperatur, Luftgehalt), stellt Würfel her und prüft sie in der Druckpresse, macht Darrprobe und Siebanalyse mit Sieblinie und k-Wert und füllt das Prüfprotokoll aus. Mit Lohn, Sternen, Laborbedarf, Handbuch und einer Lernecke mit Blitzrunde und Rechentraining, im Stil eines Handwerker-Simulators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6e3db,#121417);--pan:light-dark(#fbfaf7,#1c1f23);--ink:light-dark(#17191c,#eceef0);--mut:light-dark(#585c62,#a3a9b0);--line:light-dark(#d4d1c8,#30343a);--acc:light-dark(#c4500f,#ff8a4c);--onacc:light-dark(#fff,#1d0e04);--ok:light-dark(#1a66aa,#66aff0);--bad:light-dark(#c22626,#ff6f6f);--chip:light-dark(#ecebe4,#2a2e33);--wall:light-dark(#dde1e0,#252a2f);--tile:light-dark(#ccd1d0,#2f353b);--top:light-dark(#9ba4ac,#4b5159);--edge:light-dark(#6c757e,#353a41);--cab:light-dark(#c3c8cb,#2b2f35);--cabl:light-dark(#a9afb4,#3b4047);--hdr:#1d2024}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled,[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.pri{background:var(--acc);color:var(--onacc);border:0;border-radius:10px;min-height:48px;padding:0 18px;font-weight:700;font-size:17px}
+.sec{background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--hdr);color:#f1f2f3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:6px max(16px,1.5vw)}
+.brand{display:flex;align-items:center;gap:10px;font:700 27px/1 'Barlow Condensed',sans-serif}
+.brand svg{width:40px;height:32px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#c6cad0;min-height:44px;padding:0 14px;border-radius:8px;font-weight:600}
+nav button[aria-current=true]{background:#33373d;color:#fff;box-shadow:inset 0 -3px 0 #ff8a4c}
+.stats{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#money{font:700 26px/1 'Barlow Condensed',sans-serif;color:#fff}
+.rk{font-size:14px;color:#c6cad0;display:grid;gap:4px}
+.xp{width:130px;height:6px;background:#3a3f45;border-radius:3px;overflow:hidden}.xp i{display:block;height:100%;width:0;background:#ff8a4c;transition:width .4s}
+.hb{background:#33373d;color:#fff;border:0;border-radius:8px;min-height:44px;padding:0 12px;font-weight:600}
+</style>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M6 29L11 5h10l5 24z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><rect x="25" y="17" width="12" height="12" fill="#ff8a4c"/><path d="M25 17l3-3h12l-3 3M37 29l3-3V14" fill="none" stroke="#ff8a4c" stroke-width="2"/><path d="M2 30h36" stroke="#c6cad0" stroke-width="2.5"/></svg>Labor-Meister</div>
+  <nav id="nav" aria-label="Bereiche">
+    <button data-v="lab">Labor</button>
+    <button data-v="jobs">Auftragsbuch</button>
+    <button data-v="shop">Laborbedarf</button>
+    <button data-v="learn">Lernecke</button>
+  </nav>
+  <div class="stats">
+    <span id="money">300 €</span>
+    <div class="rk"><span id="rank">Azubi · Stufe 1</span><div class="xp"><i id="xpbar"></i></div></div>
+    <button class="hb" id="snd">Ton an</button>
+    <button class="hb" id="help">Handbuch</button>
+  </div>
+</header>
+
+<main>
+<style>
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{flex:1;min-height:0}
+#v-lab{display:flex;flex-direction:column}
+#lab{flex:1;min-height:0;display:grid;grid-template-columns:212px minmax(0,1fr) 380px}
+#stl{overflow:auto;background:var(--pan);border-right:1px solid var(--line);padding:12px}
+#stl h3{font-size:22px;margin:0 0 8px}
+#stList{display:grid;gap:6px}
+.si{display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:center;width:100%;min-height:58px;padding:5px 8px 5px 5px;border:1px solid var(--line);background:var(--pan);border-radius:9px;text-align:left}
+.si svg{width:46px;height:40px;display:block}
+.si b{display:block;font-size:15px;line-height:1.15}.si small{color:var(--mut);font-size:13px;line-height:1.25;display:block}
+.si.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.si.jb small{color:var(--acc);font-weight:700}
+.si.lk{opacity:.6}
+#eqn{font-size:14px;color:var(--mut);margin:10px 0 0}
+#scol{display:flex;flex-direction:column;min-height:0;overflow:auto;background:var(--wall)}
+#shead{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:10px 16px 0}
+#shead h2{font-size:30px}
+#ssub{color:var(--mut);font-weight:600;font-size:15px}
+#sstep{margin-left:auto;font-weight:700;background:var(--pan);border-radius:8px;padding:2px 10px;font-size:15px}
+#swrap{position:relative;flex:1;min-height:320px;overflow:hidden}
+#scene{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;user-select:none;-webkit-user-select:none}
+#scene text{font-family:Barlow,sans-serif}
+.sl{font-size:15px;font-weight:600;fill:var(--ink)}.cl{font-size:13px;font-weight:700;fill:var(--mut)}.sl2{font-size:13px;font-weight:700;fill:#2b3036}.sw{font-size:12px;font-weight:700;fill:#e9ecee}
+.lcd{font-size:15px;font-weight:700;fill:#2b2100}.lcd2{font-size:14px;font-weight:700;fill:#ffb15c}
+.big{font:700 26px 'Barlow Condensed',sans-serif;fill:var(--ink)}
+.gn{font-size:19px;font-weight:700;fill:#1d2024}.gl{font-size:15px;font-weight:600;fill:#585c62}.gs{font-size:13px;font-weight:700;fill:#d62828}
+.pt{font-size:15px;font-weight:600;fill:#aeb4bb}.pv{font:700 24px 'Barlow Condensed',sans-serif;fill:#ffb15c}.ml{font-size:16px;font-weight:700;fill:#1d2024;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.shk{animation:shk .07s linear infinite}
+@keyframes shk{0%{transform:translate(0,0)}25%{transform:translate(1.6px,-1px)}50%{transform:translate(-1.2px,1px)}75%{transform:translate(1px,1.2px)}}
+#ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px}
+#ov>div{background:var(--pan);border-radius:14px;padding:24px;max-width:440px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#ov h2{font-size:34px;margin-bottom:8px}
+#ov .pri,#ov .sec{margin:8px 8px 0 0}
+#acts{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 14px;background:var(--pan);border-top:1px solid var(--line);margin-top:auto}
+.ab{min-height:46px;padding:0 13px;border:1px solid var(--line);background:var(--pan);border-radius:9px;font-weight:700;font-size:15px}
+.ab:hover:not(:disabled){border-color:var(--ink)}
+.ab.on{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+.ab.hot{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.agl{flex-basis:100%;font-size:13px;color:var(--mut);font-weight:700;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg .ab{border:0;border-radius:0;border-left:1px solid var(--line)}.seg .ab:first-child{border-left:0}
+#side{overflow:auto;background:var(--pan);border-left:1px solid var(--line);padding:16px}
+#side h2{font-size:30px;margin:4px 0 8px}
+#side h3{font-size:23px;margin:0 0 6px}
+#side p{margin:0 0 10px}
+.cust{color:var(--mut);font-size:14px;font-weight:600}
+.kt{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.chips span{background:var(--chip);border-radius:6px;padding:2px 8px;font-size:14px;font-weight:700}
+.jst{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px 6px;font-size:14px;font-weight:700}
+.jst li{padding:2px 9px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
+.jst li.d{background:var(--ok);border-color:var(--ok);color:#fff}.jst li.n{border-color:var(--acc);color:var(--acc)}
+.box{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.small{font-size:14px;color:var(--mut)}
+.steps{list-style:none;padding:0;margin:4px 0 8px;font-size:15px}
+.steps li{padding:4px 0 4px 26px;position:relative;border-bottom:1px solid var(--line);color:var(--mut)}
+.steps li::before{content:'✓';position:absolute;left:4px;color:var(--ok);font-weight:800}
+.steps li.c{color:var(--ink);font-weight:700}.steps li.c::before{content:'›';color:var(--acc)}
+.hint{background:var(--chip);border-radius:8px;padding:8px 10px;font-size:15px;margin:6px 0}
+.pinfo{font-size:14px;color:var(--mut);margin:0 0 8px}
+.pf{display:grid;grid-template-columns:minmax(0,1fr) 112px 54px;gap:4px 8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}
+.pf label{font-size:15px;font-weight:600;line-height:1.2}
+.pf input,.pf select{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px;width:100%}
+.pf input{text-align:right}
+.pf.s{grid-template-columns:minmax(0,1fr)}
+.pf .u{color:var(--mut);font-size:14px}
+.pf.bad input,.pf.bad select{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 28%,transparent)}
+.pf.good input,.pf.good select{border-color:var(--ok)}
+.pf .fw{grid-column:1/-1;font-size:14px;color:var(--bad);font-weight:600}
+.ro{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:15px}.ro b{white-space:nowrap}
+.st{width:100%;border-collapse:collapse;font-size:15px;margin:4px 0}
+.st th{text-align:left;font-size:13px;color:var(--mut);padding:2px 4px}.st td{padding:3px 4px;border-bottom:1px dashed var(--line)}
+.st td.r{text-align:right;white-space:nowrap}
+.st input{min-height:38px;width:84px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 6px;font-size:16px;text-align:right}
+.st tr.bad input{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 28%,transparent)}
+.st tr.good input{border-color:var(--ok)}
+#slc{width:100%;height:auto;display:block;margin:8px 0}
+#side .pri{width:100%;margin:10px 0 4px}
+#log p{margin:0 0 6px;font-size:15px;color:var(--mut)}#log p.w{color:var(--bad)}#log p.ok{color:var(--ok)}
+@media(max-width:1100px){#lab{grid-template-columns:190px minmax(0,1fr) 330px}}
+@media(max-width:960px){
+ html,body{height:auto}main{display:block}
+ #lab{display:block}
+ #stl{border:0;border-bottom:1px solid var(--line)}
+ #stList{display:flex;overflow-x:auto;padding-bottom:4px}
+ .si{width:auto;flex:none;min-width:170px}
+ #eqn{display:none}
+ #side{border:0;border-top:1px solid var(--line)}
+ #swrap{flex:none;min-height:0}#scene{position:static;height:auto;aspect-ratio:1000/560}
+ .brand{font-size:23px}nav button{padding:0 10px}.stats{margin-left:0}
+}
+@media(max-width:600px){
+ header{gap:2px 10px;padding:4px 12px}.brand{font-size:21px}nav button{padding:0 8px;font-size:15px}.stats{gap:8px}.xp{width:80px}.rk{font-size:13px}.hb{padding:0 9px}
+ .ab{padding:0 10px;font-size:14px}#shead h2{font-size:25px}
+}
+</style>
+<section id="v-lab" class="view">
+  <div id="lab">
+    <aside id="stl" aria-label="Prüfstationen">
+      <h3>Prüfstationen</h3>
+      <div id="stList"></div>
+      <p id="eqn">Fehlende Geräte gibt es im Laborbedarf.</p>
+    </aside>
+    <div id="scol">
+      <div id="shead"><h2 id="stitle">Prüflabor</h2><span id="ssub"></span><span id="sstep" hidden></span></div>
+      <div id="swrap">
+        <svg id="scene" viewBox="0 0 1000 560" role="img" aria-label="Laborplatz"></svg>
+        <div id="ov" hidden><div><h2>Kein Versuch offen</h2><p>Nimm im Auftragsbuch einen Auftrag an oder wähle links eine Prüfstation zum freien Üben.</p><button class="pri" data-go="jobs">Zum Auftragsbuch</button><button class="sec" data-pr="ab">Ausbreitmaß üben</button></div></div>
+      </div>
+      <div id="acts"></div>
+    </div>
+    <aside id="side" aria-label="Auftrag und Protokoll">
+      <div id="jobBox"></div>
+      <div id="flow"></div>
+      <div id="proto"></div>
+      <div class="box"><h3>Meldungen</h3><div id="log" aria-live="polite"></div></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+#v-jobs,#v-shop,#v-learn{overflow:auto}
+.band{padding:clamp(22px,3vw,40px) max(16px,4vw) 48px;max-width:1320px}
+.band h1{font-size:clamp(36px,5vw,52px)}
+.lede{color:var(--mut);max-width:66ch;margin:8px 0 22px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.job,.item,.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.job h3{font-size:27px}
+.job p,.card p{margin:0}
+.tags{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.tag{padding:2px 9px;border-radius:6px;background:var(--chip)}
+.tag.no{background:var(--bad);color:#fff}.tag.ys{background:var(--ok);color:#fff}
+.jf{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pay{font:700 28px/1 'Barlow Condensed',sans-serif}
+.stars{color:var(--acc);font-size:19px;letter-spacing:2px;margin-right:auto}
+.lk{color:var(--mut);font-weight:700}
+.job.lock{opacity:.55}
+.job.act{box-shadow:0 0 0 3px var(--ok)}
+.item{flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap}
+.item svg{width:96px;height:72px;flex:none}
+.item .it{flex:1 1 170px}
+.item h3{font-size:23px;margin-bottom:2px}
+.item p{margin:0;font-size:15px;color:var(--mut)}
+.buy{display:grid;justify-items:end;gap:4px;flex:none;margin-left:auto}
+.buy b{font:700 24px/1 'Barlow Condensed',sans-serif}
+.sumrow{display:flex;gap:10px 28px;flex-wrap:wrap;margin:0 0 22px}
+.sumrow div{display:grid}.sumrow b{font:700 34px/1 'Barlow Condensed',sans-serif}.sumrow span{color:var(--mut);font-size:14px}
+.card h3{font-size:30px}
+.card .best{font-weight:700;color:var(--mut)}
+.qz{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);max-width:760px}
+.qz h2{font-size:34px;margin-bottom:6px}
+.qbar{height:10px;border-radius:5px;background:var(--chip);overflow:hidden;margin:8px 0 16px}.qbar i{display:block;height:100%;background:var(--acc);width:100%}
+.qst{font-size:clamp(21px,2.6vw,27px);font-weight:600;line-height:1.3;margin:10px 0 18px;min-height:3.9em}
+.qrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.qrow .pri,.qrow .sec{min-width:150px}
+.qfb{border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:16px}
+.qfb.ok{background:color-mix(in srgb,var(--ok) 15%,transparent)}.qfb.no{background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.qin{min-height:48px;width:170px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:18px;text-align:right}
+.qsc{display:flex;gap:18px;flex-wrap:wrap;font-weight:700;color:var(--mut)}
+.wl{padding-left:18px}.wl li{margin:0 0 8px}
+</style>
+<section id="v-jobs" class="view" hidden>
+  <div class="band">
+    <h1>Auftragsbuch</h1>
+    <p class="lede">Baustellen, Mischwerke und Kieswerke brauchen Prüfungen. Für jeden Auftrag führst du die Versuche durch, füllst das Protokoll aus und gibst den Prüfbericht ab. Bezahlt wird nach Sternen.</p>
+    <div class="sumrow" id="jobsum"></div>
+    <div class="grid" id="jobList"></div>
+  </div>
+</section>
+<section id="v-shop" class="view" hidden>
+  <div class="band">
+    <h1>Laborbedarf</h1>
+    <p class="lede">Prüfgeräte für dein Labor. Was du kaufst, steht dir bei allen Aufträgen und beim freien Üben zur Verfügung.</p>
+    <div class="grid" id="shopList"></div>
+  </div>
+</section>
+<section id="v-learn" class="view" hidden>
+  <div class="band">
+    <h1>Lernecke</h1>
+    <p class="lede">Prüfungswissen trainieren und nebenbei etwas dazuverdienen. Jede richtige Antwort bringt Geld und Erfahrungspunkte.</p>
+    <div id="learn"></div>
+  </div>
+</section>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(10,12,15,.6);display:grid;place-items:center;padding:16px;z-index:20}
+.mbox{background:var(--pan);color:var(--ink);border-radius:14px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:24px}
+.mbox h2{font-size:36px;margin-bottom:8px}
+.mbox h3{font-size:23px;margin:18px 0 6px}
+.mbox p{margin:0 0 10px}
+.chk{list-style:none;padding:0;margin:8px 0 14px}
+.chk li{padding:7px 0 7px 30px;position:relative;border-bottom:1px solid var(--line)}
+.chk li::before{content:'✓';position:absolute;left:6px;color:var(--ok);font-weight:800}
+.chk li.x::before{content:'✗';color:var(--bad)}
+.mact{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.bigstars{font-size:44px;color:var(--acc);letter-spacing:6px;margin:0}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt input{width:20px;height:20px;margin-top:2px;flex:none}
+.hbt{border-collapse:collapse;width:100%;font-size:15px}.hbt td,.hbt th{border-bottom:1px solid var(--line);padding:5px 8px 5px 0;vertical-align:top;text-align:left}.hbt td:first-child{font-weight:700;white-space:nowrap}
+.hbt.n td{text-align:right}.hbt.n td:first-child{text-align:left}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.toc a{background:var(--chip);border-radius:6px;padding:4px 9px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none}
+</style>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-label="Meldung"><div id="mbody"></div></div></div>
+
+<template id="hb">
+<h2>Handbuch</h2>
+<p>Du arbeitest im Baustoff-Prüflabor. Nimm im Auftragsbuch einen Auftrag an, führe die Versuche an den Prüfstationen durch, trag die Messwerte ins Protokoll ein und gib den Prüfbericht ab. Ohne Auftrag kannst du jede Station frei üben.</p>
+<nav class="toc" aria-label="Inhalt"><a href="#hb-bed">Bedienung</a><a href="#hb-ab">Abläufe</a><a href="#hb-fb">Frischbeton</a><a href="#hb-fe">Festbeton</a><a href="#hb-gk">Gesteinskörnung</a><a href="#hb-fo">Formeln</a></nav>
+<h3 id="hb-bed">Bedienung</h3>
+<table class="hbt"><tbody>
+<tr><td>Arbeitsschritte</td><td>Unter dem Laborplatz stehen die Handgriffe. Tippe sie in der richtigen Reihenfolge. Ein falscher Handgriff wird als Fehler gezählt und nicht ausgeführt.</td></tr>
+<tr><td>Wiederholen</td><td>Manche Handgriffe wiederholst du, z. B. 10 Stöße mit dem Stampfer. Zu viele Wiederholungen verfälschen das Ergebnis.</td></tr>
+<tr><td>Rütteln</td><td>„Rütteln“ schaltet den Rütteltisch ein, ein zweiter Tipp aus. Rüttle, bis keine großen Luftblasen mehr aufsteigen – ungefähr 4 bis 12 Sekunden.</td></tr>
+<tr><td>Protokoll</td><td>Rechts trägst du Messwerte, Ergebnisse und deine Entscheidung ein. Kommazahlen mit Komma oder Punkt. „Protokoll prüfen“ zeigt, was noch nicht stimmt.</td></tr>
+<tr><td>Tipp</td><td>„Nächster Schritt?“ verrät den nächsten Handgriff, kostet aber den Stern für fehlerfreie Arbeit.</td></tr>
+</tbody></table>
+<h3>Sterne und Lohn</h3>
+<p>Ein Stern für den fertigen Prüfbericht, einer für die Arbeit ganz ohne Fehler, Tipp und Korrektur im Protokoll, einer für die richtige Antwort auf die Fachfrage. Jeder Zusatzstern bringt 15 % mehr Lohn. Erledigte Aufträge kannst du für den halben Lohn wiederholen.</p>
+
+<h3 id="hb-ab">Abläufe im Überblick</h3>
+<table class="hbt"><tbody>
+<tr><td>Ausbreitmaß</td><td>Tisch und Form feucht abwischen · Form mittig aufsetzen und festhalten · in zwei Lagen füllen, jede Lage 10 Stöße · abstreichen, Tisch säubern · 30 s warten · Form in 3–6 s senkrecht abziehen · 15 Hubschläge · zwei Durchmesser parallel zu den Tischkanten messen.</td></tr>
+<tr><td>Rohdichte</td><td>Temperatur im Probeneimer messen · leeren Behälter wiegen · in zwei Lagen füllen und rütteln · abziehen · außen säubern · wiegen.</td></tr>
+<tr><td>Luftgehalt</td><td>Topf in Lagen füllen und rütteln · abziehen · Deckel aufsetzen · Wasser über die Ventile einfüllen, bis keine Luft mehr austritt · Ventile schließen · auf die Startmarke pumpen · überströmen lassen · ablesen.</td></tr>
+<tr><td>Würfel</td><td>Formen einölen · in zwei Lagen füllen und rütteln · abziehen · beschriften · abdecken · lagern.</td></tr>
+<tr><td>Druckprüfung</td><td>Belastungsgeschwindigkeit einstellen · Würfel um 90° gedreht einsetzen (Last auf zwei Schalungsflächen) · prüfen · Bruchstücke entfernen.</td></tr>
+<tr><td>Darrprobe</td><td>Schale wiegen · Probe einfüllen · feucht wiegen · trocknen, abkühlen, wiegen – so lange, bis die Masse konstant ist.</td></tr>
+<tr><td>Siebanalyse</td><td>Probe mit dem Riffelteiler auf die Mindestmenge einengen · trocknen · wiegen · Siebturm aufbauen · sieben · Rückstände wiegen · Durchgänge, k-Wert und Bereich bestimmen.</td></tr>
+</tbody></table>
+
+<h3 id="hb-fb">Frischbeton</h3>
+<table class="hbt n"><thead><tr><th>Klasse</th><th>F1</th><th>F2</th><th>F3</th><th>F4</th><th>F5</th><th>F6</th></tr></thead><tbody>
+<tr><td>Ausbreitmaß mm</td><td>≤ 340</td><td>350–410</td><td>420–480</td><td>490–550</td><td>560–620</td><td>≥ 630</td></tr></tbody></table>
+<p class="small">Im Spiel liegen die Messwerte klar in einer Klasse oder klar daneben. Die Norm erlaubt am Klassenrand kleine Abweichungen für Einzelwerte.</p>
+<table class="hbt"><tbody>
+<tr><td>Frischbetontemperatur</td><td>bei Lieferung mindestens +5 °C · bei Lufttemperatur unter −3 °C mindestens +10 °C (3 Tage halten) · im Allgemeinen höchstens +30 °C</td></tr>
+<tr><td>Luftgehalt LP-Beton</td><td>Mittelwert mindestens: Größtkorn 8 mm 5,5 % · 16 mm 4,5 % · 32 mm 4,0 % · 63 mm 3,5 %. Einzelwerte dürfen höchstens 0,5 % darunter liegen.</td></tr>
+<tr><td>Rohdichte</td><td>Normalbeton frisch meist etwa 2 300 bis 2 450 kg/m³</td></tr>
+</tbody></table>
+
+<h3 id="hb-fe">Festbeton</h3>
+<table class="hbt n"><thead><tr><th>Klasse</th><th>fck,cyl</th><th>fck,cube</th></tr></thead><tbody>
+<tr><td>C20/25</td><td>20</td><td>25</td></tr><tr><td>C25/30</td><td>25</td><td>30</td></tr><tr><td>C30/37</td><td>30</td><td>37</td></tr><tr><td>C35/45</td><td>35</td><td>45</td></tr><tr><td>C40/50</td><td>40</td><td>50</td></tr>
+</tbody></table>
+<table class="hbt"><tbody>
+<tr><td>Würfel</td><td>Kantenlänge 150 mm, belastete Fläche 22 500 mm²</td></tr>
+<tr><td>Ausschalen</td><td>frühestens nach 16 h, spätestens nach 3 Tagen</td></tr>
+<tr><td>Wasserlagerung</td><td>bis zur Prüfung in Wasser von (20 ± 2) °C</td></tr>
+<tr><td>Trockenlagerung</td><td>nach DIN 1045-2: 1 Tag Form, 6 Tage Wasser, 21 Tage Luft (20 °C, 65 % rel. Feuchte). Umrechnen: fc,cube = 0,92 · fc,dry (bis C50/60)</td></tr>
+<tr><td>Prüfung</td><td>Belastungsgeschwindigkeit 0,6 ± 0,2 N/mm² je Sekunde. Würfel um 90° gedreht einsetzen.</td></tr>
+<tr><td>Annahme Baustelle</td><td>3 bis 4 Würfel: Mittelwert fcm ≥ fck,cube + 1 und jeder Einzelwert fci ≥ fck,cube − 4 (in N/mm²)</td></tr>
+</tbody></table>
+
+<h3 id="hb-gk">Gesteinskörnung</h3>
+<table class="hbt"><tbody>
+<tr><td>Trocknen</td><td>bei (110 ± 5) °C bis zur Massekonstanz: Zwei Wägungen nach je einer Stunde Trocknen unterscheiden sich um höchstens 0,1 %. Vor dem Wiegen abkühlen lassen.</td></tr>
+<tr><td>Mindestmenge Siebanalyse</td><td>Größtkorn 8 mm: 0,6 kg · 16 mm: 2,6 kg · 32 mm: 10 kg · 63 mm: 40 kg</td></tr>
+<tr><td>Siebturm</td><td>unten die Auffangschale, darüber die Siebe von fein nach grob, das gröbste Sieb oben</td></tr>
+<tr><td>Bereiche</td><td>unter A: grob · zwischen A und B: günstig · zwischen B und C: brauchbar · über C: zu fein</td></tr>
+</tbody></table>
+<p><b>Regelsieblinien</b> (Durchgang in %)</p>
+<table class="hbt n"><thead><tr><th>Sieb mm</th><th>0,25</th><th>0,5</th><th>1</th><th>2</th><th>4</th><th>8</th><th>16</th><th>31,5</th></tr></thead><tbody>
+<tr><td>A8</td><td>5</td><td>14</td><td>21</td><td>36</td><td>61</td><td>100</td><td></td><td></td></tr>
+<tr><td>B8</td><td>11</td><td>26</td><td>42</td><td>57</td><td>74</td><td>100</td><td></td><td></td></tr>
+<tr><td>C8</td><td>21</td><td>39</td><td>57</td><td>71</td><td>85</td><td>100</td><td></td><td></td></tr>
+<tr><td>A16</td><td>3</td><td>8</td><td>12</td><td>21</td><td>36</td><td>60</td><td>100</td><td></td></tr>
+<tr><td>B16</td><td>8</td><td>20</td><td>32</td><td>42</td><td>56</td><td>76</td><td>100</td><td></td></tr>
+<tr><td>C16</td><td>18</td><td>34</td><td>49</td><td>62</td><td>74</td><td>88</td><td>100</td><td></td></tr>
+<tr><td>A32</td><td>2</td><td>5</td><td>8</td><td>14</td><td>23</td><td>38</td><td>62</td><td>100</td></tr>
+<tr><td>B32</td><td>8</td><td>18</td><td>28</td><td>37</td><td>47</td><td>62</td><td>80</td><td>100</td></tr>
+<tr><td>C32</td><td>15</td><td>29</td><td>42</td><td>53</td><td>65</td><td>77</td><td>89</td><td>100</td></tr>
+</tbody></table>
+
+<h3 id="hb-fo">Formeln</h3>
+<table class="hbt"><tbody>
+<tr><td>Ausbreitmaß</td><td>a = (d₁ + d₂) / 2</td></tr>
+<tr><td>Frischbetonrohdichte</td><td>ρ = (m₂ − m₁) / V &nbsp;·&nbsp; kg / dm³ · 1000 = kg/m³</td></tr>
+<tr><td>Druckfestigkeit</td><td>fc = F / A &nbsp;·&nbsp; kN · 1000 / 22 500 mm² = N/mm²</td></tr>
+<tr><td>Wassergehalt</td><td>w = (m_feucht − m_trocken) / m_trocken · 100 %</td></tr>
+<tr><td>Feuchter Sand</td><td>m_feucht = m_trocken · (1 + w / 100); Zugabewasser sinkt um m_trocken · w / 100</td></tr>
+<tr><td>Durchgang</td><td>D = Masse, die durch das Sieb gefallen ist / Probenmasse · 100 %</td></tr>
+<tr><td>k-Wert</td><td>Summe der Rückstände in % auf den Sieben 0,25 bis 31,5 mm, geteilt durch 100. Rückstand = 100 − Durchgang</td></tr>
+<tr><td>w/z-Wert</td><td>Masse wirksames Wasser / Masse Zement</td></tr>
+</tbody></table>
+<p class="small">Kunden und Orte sind erfunden. Die Grenzwerte sind vereinfacht nach DIN EN 206, DIN 1045-2/-3, DIN EN 12350, DIN EN 12390 und DIN EN 933-1. Im Betrieb gelten die aktuellen Normen und die Anweisungen deiner Prüfstelle.</p>
+<h3>Spielstand</h3>
+<p>Dein Fortschritt wird in diesem Browser gespeichert.</p>
+<div class="mact"><button class="pri" data-close>Los geht's</button><button class="sec" id="reset">Spielstand zurücksetzen</button></div>
+</template>
+<script>
+{
+/* ---------- Grundlagen ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const nf=(n,d=0)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=n=>nf(Math.round(n))+' €';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const r1=n=>Math.round(n*10)/10,r2=n=>Math.round(n*100)/100,r3=n=>Math.round(n*1000)/1000,r10=n=>Math.round(n/10)*10;
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function pnum(s,big){if(s==null)return NaN;s=String(s).trim().replace(/\s|€|%/g,'').replace('−','-');if(!s)return NaN;if(big||(/,/.test(s)&&/\./.test(s)))s=s.replace(/\.(?=\d{3}(\D|$))/g,'');s=s.replace(',','.');return /^-?\d*\.?\d+$/.test(s)?+s:NaN;}
+
+/* ---------- Fachdaten ---------- */
+const KO=[['F1',0,344],['F2',345,414],['F3',415,484],['F4',485,554],['F5',555,624],['F6',625,9999]];
+const KOT=['F1 · bis 340 mm','F2 · 350–410 mm','F3 · 420–480 mm','F4 · 490–550 mm','F5 · 560–620 mm','F6 · ab 630 mm'];
+const kcl=a=>KO.find(k=>a>=k[1]&&a<=k[2])[0];
+const LPMIN={8:5.5,16:4.5,32:4,63:3.5};
+const MINM={8:.6,16:2.6,32:10};
+const fckc=fk=>+fk.split('/')[1];
+const SL={
+ 8:{s:[.25,.5,1,2,4,8],A:[5,14,21,36,61,100],B:[11,26,42,57,74,100],C:[21,39,57,71,85,100]},
+ 16:{s:[.25,.5,1,2,4,8,16],A:[3,8,12,21,36,60,100],B:[8,20,32,42,56,76,100],C:[18,34,49,62,74,88,100]},
+ 32:{s:[.25,.5,1,2,4,8,16,31.5],A:[2,5,8,14,23,38,62,100],B:[8,18,28,37,47,62,80,100],C:[15,29,42,53,65,77,89,100]}
+};
+const ZONES=['zu grob (unter A)','günstig (zwischen A und B)','brauchbar (zwischen B und C)','zu fein (über C)'];
+function zoneOf(gk,D){const L=SL[gk];let z=null;for(let i=0;i<L.s.length-1;i++){const d=D[i],q=d<L.A[i]?0:d<=L.B[i]?1:d<=L.C[i]?2:3;if(z==null)z=q;else if(q!==z)return -1;}return z;}
+const sv=x=>String(x).replace('.',',');
+
+/* ---------- Geräte ---------- */
+const EQ={
+ tisch:{n:'Ausbreittisch mit Form',pr:0,d:'Tischplatte 70 × 70 cm, Kegelstumpfform, Holzstampfer.'},
+ thermo:{n:'Einstechthermometer',pr:0,d:'Misst die Frischbetontemperatur auf 0,1 °C.'},
+ waage:{n:'Laborwaage',pr:0,d:'Wiegt bis 30 kg.'},
+ ofen:{n:'Trockenschrank',pr:0,d:'Trocknet Proben bei 110 °C.'},
+ ruettel:{n:'Rütteltisch',pr:380,d:'Verdichtet Beton in Messbehältern und Würfelformen.'},
+ topf:{n:'Messbehälter 8 l',pr:140,d:'Kalibrierter Stahlbehälter für die Frischbetonrohdichte.'},
+ lp:{n:'Luftporentopf 8 l',pr:520,d:'Druckausgleichsverfahren mit Handpumpe und Manometer.'},
+ formen:{n:'Würfelformen 150 mm',pr:200,d:'Drei Stahlformen für Probewürfel.'},
+ presse:{n:'Druckprüfpresse 3000 kN',pr:1300,d:'Mit Kraftregelung und Anzeige der Höchstkraft.'},
+ teiler:{n:'Riffelteiler',pr:140,d:'Teilt eine Probe in zwei gleich große Hälften.'},
+ sieb:{n:'Siebmaschine mit Prüfsieben',pr:780,d:'Prüfsiebe 0,25 bis 31,5 mm mit Auffangschale.'}
+};
+const START_EQ=['tisch','thermo','waage','ofen'];
+
+/* ---------- Aufträge ---------- */
+const J=[
+ {id:'j1',lvl:1,cust:'Bauunternehmung Kerst',place:'Neubaugebiet Am Mühlbach',kind:'Frischbeton',title:'Erste Konsistenzprüfung',
+  text:'Der erste Fahrmischer für die Bodenplatte ist da. Der Polier will wissen, ob die Konsistenz stimmt, bevor gepumpt wird.',
+  spec:['C25/30','bestellt: F3','Größtkorn 16'],st:['ab'],sp:{fk:'C25/30',ko:'F3',gk:16,a:450},pay:140,xp:40,
+  bonus:{q:'Warum wischt man Tischplatte und Form vor dem Versuch feucht ab?',o:['Ein trockener Tisch saugt Wasser aus dem Beton und bremst das Ausbreiten.','Damit sich der Tisch danach leichter reinigen lässt.','Damit der Beton schneller ansteift.'],e:'Trockene Flächen entziehen dem Beton Wasser und erhöhen die Reibung – das Ausbreitmaß fällt zu klein aus.'}},
+ {id:'j2',lvl:1,cust:'Mischwerk Südhang',place:'Werkslabor, Sandbox 2',kind:'Gesteinskörnung',title:'Feuchte im Sand',
+  text:'Der Mischmeister braucht die Eigenfeuchte des Sandes 0/2. Bestimme den Wassergehalt mit der Darrprobe und rechne die Korrektur für die Rezeptur aus.',
+  spec:['Sand 0/2','Rezeptur: 780 kg Sand trocken je m³'],st:['dw'],sp:{w:5.2},pay:150,xp:45,
+  ex:[{id:'sf',l:'Sand feucht abwiegen',u:'kg',d:1,f:w=>({v:780*(1+w/100),t:1,w:'Sand feucht = 780 kg · (1 + w / 100)'})},{id:'wk',l:'Zugabewasser verringern um',u:'kg',d:1,f:w=>({v:780*w/100,t:1,w:'Das Wasser im Sand: 780 kg · w / 100'})}],
+  bonus:{q:'Worauf bezieht man den Wassergehalt bei der Darrprobe?',o:['Auf die Trockenmasse der Probe','Auf die Feuchtmasse der Probe','Auf das Volumen der Probe'],e:'w = (m_feucht − m_trocken) / m_trocken. Bezug ist immer die getrocknete Probe.'}},
+ {id:'j3',lvl:1,cust:'Hochbau Lenz',place:'Baustelle Schulzentrum',kind:'Frischbeton',title:'Zu weich?',
+  text:'Der Polier findet den Beton für die Wände zu flüssig und will ihn nicht einbauen. Bestellt war F3. Prüfe das Ausbreitmaß und entscheide.',
+  spec:['C30/37','bestellt: F3','Größtkorn 16'],st:['ab'],sp:{fk:'C30/37',ko:'F3',gk:16,a:540},pay:170,xp:50,
+  bonus:{q:'Was ist die wahrscheinliche Folge, wenn zu weicher Beton eingebaut wird?',o:['Mehr Wasser im Beton: geringere Festigkeit und Dichtigkeit, mehr Schwinden','Der Beton wird fester, weil er sich besser verdichten lässt','Es hat keinen Einfluss auf den Festbeton'],e:'Als Faustregel steht 10 mm mehr Ausbreitmaß für rund 5 kg mehr Wasser je m³ – der w/z-Wert steigt, die Festigkeit sinkt.'}},
+ {id:'j4',lvl:2,cust:'Tiefbau Wendt',place:'Baustelle Regenrückhaltebecken',kind:'Frischbeton',title:'Frischbeton im Winter',
+  text:'Es ist −1 °C. Der Bauleiter will vor dem Einbau Frischbetontemperatur und Rohdichte im Protokoll haben.',
+  spec:['C30/37','Lufttemperatur −1 °C','Messbehälter 8 l'],st:['rd'],sp:{T:3.8,airT:-1,rho:2372},pay:220,xp:60,
+  bonus:{q:'Welche Frischbetontemperatur ist nötig, wenn die Luft kälter als −3 °C ist?',o:['Mindestens +10 °C, und das 3 Tage lang halten','Mindestens +5 °C','Mindestens 0 °C'],e:'Unter −3 °C Lufttemperatur verlangt DIN 1045-3 mindestens +10 °C Frischbetontemperatur, die mindestens 3 Tage gehalten wird.'}},
+ {id:'j5',lvl:2,cust:'Bauunternehmung Kerst',place:'Neubaugebiet Am Mühlbach',kind:'Frischbeton',title:'Komischer Kuchen',
+  text:'Beim zweiten Fahrmischer sieht der Beton in der Rinne anders aus als sonst. Prüf das Ausbreitmaß und schau dir den Kuchen genau an.',
+  spec:['C25/30','bestellt: F3','Größtkorn 16'],st:['ab'],sp:{fk:'C25/30',ko:'F3',gk:16,a:470,seg:1},pay:200,xp:55,
+  bonus:{q:'Woran erkennst du entmischten Beton beim Ausbreitversuch?',o:['Wasser- oder Leimrand um den Kuchen, grobe Körner liegen außen','Der Kuchen bleibt kegelförmig stehen','Der Kuchen ist gleichmäßig grau und kreisrund'],e:'Bei Entmischung trennt sich Wasser bzw. Zementleim vom Grobkorn. Ein solcher Kuchen ist kein gültiges Ergebnis – der Beton ist nicht einbaufähig.'}},
+ {id:'j7',lvl:2,cust:'Ingenieurbau Falk',place:'Brückenwiderlager Bachtal',kind:'Frischbeton',title:'Komplette Frischbetonprüfung',
+  text:'Bei der Übergabe sollen Konsistenz, Temperatur und Rohdichte geprüft und protokolliert werden.',
+  spec:['C30/37','bestellt: F4','Größtkorn 16','Lufttemperatur 14 °C'],st:['ab','rd'],sp:{fk:'C30/37',ko:'F4',gk:16,a:520,T:17.6,airT:14,rho:2384},pay:340,xp:80,
+  bonus:{q:'Bis zu welcher Frischbetontemperatur darf Beton im Allgemeinen eingebaut werden?',o:['+30 °C','+25 °C','+40 °C'],e:'Nach DIN 1045-3 darf die Frischbetontemperatur im Allgemeinen +30 °C nicht überschreiten.'}},
+ {id:'j6',lvl:3,cust:'Kieswerk Lindensee',place:'Werkslabor',kind:'Gesteinskörnung',title:'Siebanalyse Kies 0/16',
+  text:'Für die Güteüberwachung soll die Korngrößenverteilung eines Korngemischs 0/16 bestimmt werden. Liegt die Sieblinie im günstigen Bereich?',
+  spec:['Korngemisch 0/16','Sieblinien A16 / B16 / C16'],st:['sa'],sp:{gk:16,D:[5,13,20,31,46,68,98],M0:22.6},pay:340,xp:75,
+  bonus:{q:'Was sagt ein großer k-Wert über die Gesteinskörnung aus?',o:['Sie ist grob und braucht weniger Wasser','Sie ist fein und braucht mehr Wasser','Die Körner sind besonders hart'],e:'Der k-Wert ist die Summe der Rückstände. Viel Rückstand heißt grobes Korn mit kleiner Oberfläche – also geringer Wasseranspruch.'}},
+ {id:'j8',lvl:3,cust:'Parkhausbau Ostring',place:'Parkdeck, 3. Ebene',kind:'Frischbeton',title:'Parkdeck mit LP-Beton',
+  text:'Für das Parkdeck mit Frost und Tausalz ist Luftporenbeton bestellt. Prüfe den Luftgehalt des ersten Fahrmischers.',
+  spec:['C25/30 (LP)','XF4','Größtkorn 16'],st:['lp'],sp:{gk:16,L:5.1},pay:400,xp:85,
+  bonus:{q:'Wozu dienen die künstlich eingeführten Luftporen?',o:['Gefrierendes Wasser kann in die Poren ausweichen – der Beton wird frost- und tausalzbeständig','Der Beton lässt sich leichter pumpen','Die Druckfestigkeit steigt'],e:'Wasser dehnt sich beim Gefrieren um etwa 9 % aus. Die kleinen Luftporen nehmen den Druck auf. Die Festigkeit sinkt dabei sogar etwas.'}},
+ {id:'j9',lvl:3,cust:'Straßenmeisterei Nord',place:'Brückenkappe B 12',kind:'Frischbeton',title:'Genug Luft?',
+  text:'Für die Brückenkappe kommt LP-Beton mit Größtkorn 32. Der Fahrmischer stand lange im Stau. Prüfe, ob der Luftgehalt noch reicht.',
+  spec:['C25/30 (LP)','XF4','Größtkorn 32'],st:['lp'],sp:{gk:32,L:3.1},pay:400,xp:85,
+  bonus:{q:'Was passiert, wenn LP-Beton zu lange gerüttelt wird?',o:['Ein Teil der Luftporen entweicht, der Luftgehalt sinkt','Der Luftgehalt steigt','Nichts, Luftporen sind stabil'],e:'Langes Rütteln treibt auch die erwünschten Luftporen aus. Deshalb LP-Beton nur so lange verdichten wie nötig.'}},
+ {id:'j11',lvl:4,cust:'Fertigteilwerk Ahlbach',place:'Werkslabor',kind:'Gesteinskörnung',title:'Sand zu fein?',
+  text:'Für Vergussbeton mit Größtkorn 8 wird ein neues Korngemisch 0/8 angeboten. Der Werkleiter fürchtet, dass es zu fein ist.',
+  spec:['Korngemisch 0/8','Sieblinien A8 / B8 / C8'],st:['sa'],sp:{gk:8,D:[26,45,63,76,89,99],M0:5.3},pay:420,xp:95,
+  bonus:{q:'Was ist die Folge einer zu feinen Sieblinie im Beton?',o:['Höherer Wasseranspruch – bei gleichem w/z-Wert braucht man mehr Zement','Der Beton wird von selbst fester','Der Beton kann nicht mehr entmischen'],e:'Feines Korn hat eine große Oberfläche, die benetzt werden muss. Mehr Wasser bei gleichem w/z-Wert heißt mehr Zement.'}},
+ {id:'j10',lvl:4,cust:'Mischwerk Südhang',place:'Werkslabor',kind:'Festbeton',title:'Würfel für die Produktionskontrolle',
+  text:'Für die Produktionskontrolle der Sorte C30/37 stellst du drei Würfel her, lagerst sie bis zum 28. Tag unter Wasser und prüfst die Druckfestigkeit.',
+  spec:['C30/37','Wasserlagerung','Prüfalter 28 Tage'],st:['wh','dp'],sp:{fk:'C30/37',lag:'W',fc:[44.2,42.6,45.9]},pay:520,xp:110,
+  bonus:{q:'Warum setzt man den Würfel um 90° gedreht in die Presse?',o:['Die Last soll auf zwei glatten Schalungsflächen wirken, nicht auf der rauen Einfüllseite','Damit die Bruchstücke nach hinten fallen','Damit die Presse weniger Kraft braucht'],e:'Die abgezogene Oberseite ist nie ganz eben. Darauf würde die Last ungleichmäßig wirken und die Festigkeit zu niedrig ausfallen.'}},
+ {id:'j12',lvl:5,cust:'Bauunternehmung Kerst',place:'Streifenfundamente Haus 4',kind:'Festbeton',title:'Reklamation Fundament',
+  text:'Bei der Anlieferung für die Streifenfundamente werden Würfel hergestellt. Der Bauherr will den Nachweis der Druckfestigkeit. Lagere die Würfel trocken nach DIN 1045-2 und prüfe am 28. Tag.',
+  spec:['C25/30','Trockenlagerung DIN 1045-2','Prüfalter 28 Tage'],st:['wh','dp'],sp:{fk:'C25/30',lag:'D',fc:[30.4,27.9,31.2]},pay:640,xp:130,
+  bonus:{q:'Warum werden trocken gelagerte Würfel mit 0,92 multipliziert?',o:['Trocken gelagerte Würfel zeigen eine höhere Festigkeit – sie werden auf Wasserlagerung umgerechnet','Der Faktor gleicht den Abrieb der Presse aus','Er berücksichtigt das Gewicht des Würfels'],e:'Die Festigkeitsklassen beziehen sich auf wassergelagerte Würfel. Trocken gelagerte Würfel ergeben höhere Werte, deshalb fc,cube = 0,92 · fc,dry.'}},
+ {id:'j13',lvl:5,cust:'Wohnpark Lindenhöfe',place:'Decke über 2. OG',kind:'Frisch- und Festbeton',title:'Großauftrag Pumpbeton',
+  text:'Für die Decken prüfst du den ersten Fahrmischer komplett: Konsistenz, Temperatur und Rohdichte. Dazu stellst du Würfel her und prüfst sie nach 28 Tagen Wasserlagerung.',
+  spec:['C35/45','bestellt: F5','Größtkorn 16','Lufttemperatur 18 °C','Wasserlagerung'],st:['ab','rd','wh','dp'],sp:{fk:'C35/45',ko:'F5',gk:16,a:590,T:19.2,airT:18,rho:2391,lag:'W',fc:[53.8,55.1,52.6]},pay:900,xp:160,
+  bonus:{q:'Welche Würfeldruckfestigkeit fck,cube gehört zur Klasse C35/45?',o:['45 N/mm²','35 N/mm²','40 N/mm²'],e:'Die erste Zahl gilt für den Zylinder, die zweite für den 150-mm-Würfel.'}}
+];
+const JOB=id=>J.find(j=>j.id===id);
+
+/* ---------- Spielstand ---------- */
+const LV=[0,100,250,450,750,1100],RN=['Azubi','Probenehmer','Laborant','Baustoffprüfer','Betontechnologe','Labor-Meister'];
+const fresh=()=>({v:1,money:300,xp:0,eq:Object.fromEntries(START_EQ.map(k=>[k,1])),done:{},snd:true,hs:{bz:0,rt:0},cur:null,seen:false});
+let S=(()=>{try{const o=JSON.parse(localStorage.getItem('labm1'));if(o&&o.v===1)return Object.assign(fresh(),o);}catch(e){}return fresh();})();
+const lvl=()=>{let L=1;for(let i=1;i<LV.length;i++)if(S.xp>=LV[i])L=i+1;return L;};
+let svT=0;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('labm1',JSON.stringify(S));}catch(e){}},300);renderTop();}
+const cj=()=>S.cur&&JOB(S.cur.id);
+const has=k=>!!S.eq[k];
+
+/* ---------- Ton ---------- */
+let AC=null,HUM=null;
+function audioInit(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
+function tone(f,d,v,ty,f2){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05);}
+let NB=null;function noise(d,f,v,ty){if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const x=NB.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;}const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=NB;fl.type=ty||'bandpass';fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl).connect(g).connect(AC.destination);s.start(t);s.stop(t+d+.05);}
+const SFX={click:()=>tone(900,.05,.04,'square'),err:()=>tone(200,.22,.11,'sawtooth',140),ok:()=>{tone(660,.1,.09);setTimeout(()=>tone(880,.16,.09),90);},
+ cash:()=>{tone(1200,.08,.07,'square');setTimeout(()=>tone(1600,.14,.07,'square'),70);},thud:()=>{tone(95,.2,.32,'sine',45);noise(.09,380,.2,'lowpass');},
+ stamp:()=>noise(.07,260,.22,'lowpass'),beep:()=>tone(1900,.08,.05,'square'),water:()=>noise(.4,1400,.07),scrape:()=>noise(.3,2600,.06,'highpass'),
+ shovel:()=>noise(.2,560,.14),pump:()=>noise(.16,900,.1),hiss:()=>noise(1.1,3200,.12,'highpass'),crack:()=>{noise(.3,760,.4);tone(70,.35,.28,'sine',38);},
+ ding:()=>tone(1320,.3,.07),tick:()=>tone(2300,.03,.04,'square'),lift:()=>noise(.3,700,.06),clank:()=>tone(330,.14,.09,'triangle'),
+ win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.22,.09,'triangle'),i*110))};
+function sfx(k){if(!S.snd||!AC)return;try{SFX[k]&&SFX[k]();}catch(e){}}
+function hum(on,f){if(!AC)return;try{if(on&&S.snd&&!HUM){const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f||46;g.gain.value=.035;o.connect(g).connect(AC.destination);o.start();HUM={o};}else if(!on&&HUM){HUM.o.stop();HUM=null;}}catch(e){}}
+
+/* ---------- Meldungen ---------- */
+const LOG=[];
+function say(m,k){LOG.unshift({m,k:k||''});LOG.length=Math.min(LOG.length,8);$('#log').innerHTML=LOG.map(l=>`<p class="${l.k}">${esc(l.m)}</p>`).join('');}
+
+/* ---------- SVG-Bausteine ---------- */
+const E=(cx,cy,rx,ry,f,x)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}" ${x||''}/>`;
+const Rc=(x,y,w,h,f,x2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${x2||''}/>`;
+const T=(x,y,s,c,a)=>`<text x="${x}" y="${y}" class="${c||'sl'}" text-anchor="${a||'middle'}">${s}</text>`;
+const STK='stroke="#59606a" stroke-width="2"';
+function cyl(cx,cy,rx,ry,h,f,top,op){return `<path d="M${cx-rx} ${cy-h}V${cy}A${rx} ${ry} 0 0 0 ${cx+rx} ${cy}V${cy-h}" fill="${f}" ${op?`fill-opacity="${op}"`:''} ${STK}/>${E(cx,cy-h,rx,ry,top||f,STK+(op?` fill-opacity="${op}"`:''))}`;}
+function scaleSvg(cx,cy,v,u,dec){return `<rect x="${cx-95}" y="${cy-4}" width="190" height="36" rx="6" fill="#3a4047"/><rect x="${cx-82}" y="${cy-16}" width="164" height="13" rx="3" fill="url(#gStV)" ${STK}/><rect x="${cx-58}" y="${cy+5}" width="116" height="21" rx="3" fill="#ffd27a"/><text x="${cx+52}" y="${cy+21}" class="lcd" text-anchor="end">${v==null?'– – –':nf(v,dec==null?3:dec)+' '+(u||'kg')}</text>`;}
+function rttSvg(cx,cy,on,w,inner){w=w||240;return `<rect x="${cx-w/2+14}" y="${cy-18}" width="${w-28}" height="34" rx="4" fill="#4b525a"/><rect x="${cx-34}" y="${cy-11}" width="68" height="20" rx="3" fill="#2d3237"/><circle cx="${cx+w/2-36}" cy="${cy-1}" r="5" fill="${on?'#ff7a1a':'#6b2c10'}"/>${T(cx,cy+4,'Rütteltisch','sw')}<g${on?' class="shk"':''}><rect x="${cx-w/2}" y="${cy-28}" width="${w}" height="10" rx="2" fill="url(#gStV)" ${STK}/>${inner||''}</g>`;}
+function ovenSvg(cx,cy,st,inner){const x=cx-100,y=cy-220;const open=st==='open',on=st==='on';return `<rect x="${x}" y="${y}" width="200" height="220" rx="8" fill="#d6d9dc" ${STK}/><rect x="${x+12}" y="${y+44}" width="176" height="160" rx="4" fill="${open?'#3b4046':'#b8bdc2'}" ${STK}/>${open?`<path d="M${x+20} ${y+150}H${x+180}M${x+20} ${y+100}H${x+180}" stroke="#6b737b" stroke-width="3"/>${inner||''}`:`<rect x="${x+44}" y="${y+76}" width="112" height="74" rx="4" fill="${on?'#ffae5a':'#5e656d'}"/>${on?E(cx,y+113,70,36,'url(#gGlow)'):''}<rect x="${x+166}" y="${y+100}" width="9" height="46" rx="3" fill="#59606a"/>`}<rect x="${x+12}" y="${y+12}" width="74" height="24" rx="3" fill="#2d3237"/><text x="${x+49}" y="${y+29}" class="lcd2" text-anchor="middle">${on?'110 °C':'– –'}</text>${T(x+96,y+29,'Trockenschrank','sl2','start')}`;}
+function bucketSvg(cx,cy,fill,lbl){return `<path d="M${cx-36} ${cy-86}L${cx-30} ${cy}H${cx+30}L${cx+36} ${cy-86}Z" fill="#e0e3e6" ${STK}/>${fill?E(cx,cy-80,33,9,'url(#pB)',STK):''}${E(cx,cy-86,36,10,'none',STK)}<path d="M${cx-36} ${cy-80}Q${cx} ${cy-130} ${cx+36} ${cy-80}" fill="none" stroke="#59606a" stroke-width="2"/>${lbl?T(cx,cy-40,lbl,'sl2'):''}`;}
+const DEFS=`<defs>
+<pattern id="pB" width="30" height="24" patternUnits="userSpaceOnUse"><rect width="30" height="24" fill="#8b8780"/><circle cx="5" cy="6" r="3" fill="#a29c91"/><circle cx="19" cy="4" r="2.1" fill="#6c6861"/><circle cx="13" cy="15" r="3.6" fill="#9b958a"/><circle cx="26" cy="17" r="2.3" fill="#75716a"/><circle cx="3" cy="20" r="1.5" fill="#6c6861"/><circle cx="23" cy="10" r="1.2" fill="#b0aa9f"/></pattern>
+<pattern id="pS" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#d8ba80"/><circle cx="2" cy="3" r="1" fill="#b8955a"/><circle cx="7" cy="7" r="1.1" fill="#ecd7aa"/><circle cx="6" cy="2" r=".8" fill="#a88449"/></pattern>
+<pattern id="pW" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#8f6c3d"/><circle cx="2" cy="3" r="1" fill="#6f522b"/><circle cx="7" cy="7" r="1.1" fill="#a9844f"/></pattern>
+<pattern id="pK" width="24" height="18" patternUnits="userSpaceOnUse"><rect width="24" height="18" fill="#9f9482"/><ellipse cx="5" cy="5" rx="4" ry="3" fill="#bdb2a0"/><ellipse cx="16" cy="6" rx="5" ry="3.5" fill="#857a69"/><ellipse cx="10" cy="14" rx="4.5" ry="3" fill="#c9bfae"/><ellipse cx="21" cy="14" rx="3" ry="2.4" fill="#776d5e"/></pattern>
+<linearGradient id="gSt" x1="0" x2="1"><stop offset="0" stop-color="#8d949b"/><stop offset=".45" stop-color="#e4e8eb"/><stop offset="1" stop-color="#7f868e"/></linearGradient>
+<linearGradient id="gStV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset="1" stop-color="#9aa1a8"/></linearGradient>
+<linearGradient id="gWd" x1="0" x2="1"><stop offset="0" stop-color="#b9874c"/><stop offset=".5" stop-color="#ddb072"/><stop offset="1" stop-color="#a87840"/></linearGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ff7a00" stop-opacity="0"/></radialGradient>
+</defs>`;
+const BG=(()=>{let t='';for(let x=-1500;x<2500;x+=50)t+=`M${x} -1200V392`;for(let y=-1200;y<392;y+=50)t+=`M-1500 ${y}H2500`;let d='';for(let y=466;y<1300;y+=100)for(let x=-1500;x<2500;x+=250)d+=`<rect x="${x+8}" y="${y}" width="234" height="90" rx="3" fill="none" stroke="var(--cabl)" stroke-width="2"/><rect x="${x+105}" y="${y+8}" width="40" height="6" rx="3" fill="var(--cabl)"/>`;return `<rect x="-1500" y="-1200" width="4000" height="3000" fill="var(--wall)"/><path d="${t}" stroke="var(--tile)" stroke-width="2"/><rect x="-1500" y="390" width="4000" height="52" fill="var(--top)"/><rect x="-1500" y="440" width="4000" height="16" fill="var(--edge)"/><rect x="-1500" y="456" width="4000" height="1400" fill="var(--cab)"/>${d}`;})();
+
+/* ---------- Prüfstationen ---------- */
+const VIBN=5;
+function vibEval(s,lp){const t=s.vt;s.vq.push(t);if(t<3){err('Zu kurz gerüttelt – im Beton stecken noch Luftblasen.',1);return -1;}if(t>15){err(lp?'Zu lange gerüttelt – dabei entweichen auch die erwünschten Luftporen.':'Zu lange gerüttelt – der Beton entmischt sich, Zementleim steigt nach oben.',1);return 1;}say(`Verdichtet (${nf(t,0)} s). Keine großen Blasen mehr.`,'ok');return 0;}
+function bubbles(cx,cy,rx,ry,n){let b='';for(let i=0;i<n;i++)b+=`<circle cx="${(cx+rnd(-rx,rx)*.85).toFixed(1)}" cy="${(cy+rnd(-ry,ry)*.7).toFixed(1)}" r="${rnd(1.5,4).toFixed(1)}" fill="#e9ecee" opacity=".85"/>`;return b;}
+const vibLabel=(s,x,y)=>s.vib?T(x,y,`Rütteln: ${nf(s.vt,0)} s`,'big'):'';
+
+const ST={};
+/* Ausbreitmaß */
+ST.ab={n:'Ausbreitmaß',k:'Frischbeton · DIN EN 12350-5',eq:['tisch'],
+ acts:[['wet','Anfeuchten'],['form','Form aufsetzen'],['fill','Einfüllen'],['stamp','Stampfen'],['strike','Abstreichen'],['wait','30 s warten'],['lift','Form abziehen'],['drop','Hubschlag'],['meas','Messen']],
+ seq:[
+  {a:'wet',t:'Tisch und Form feucht abgewischt',h:'Zuerst Tischplatte und Form feucht abwischen. Ein trockener Tisch saugt Wasser aus dem Beton.'},
+  {a:'form',t:'Form mittig aufgesetzt',h:'Die Form mittig auf den Tisch stellen und mit den Füßen auf den Trittlaschen festhalten.'},
+  {a:'fill',t:'1. Lage eingefüllt',h:'Den Beton mit der Kelle in zwei gleich dicken Lagen einfüllen.'},
+  {a:'stamp',k:10,t:'1. Lage: 10 Stöße',h:'Jede Lage mit 10 leichten Stößen des Holzstampfers ausgleichen.',ov:'Mehr als 10 Stöße – die Lage wird zu stark verdichtet.'},
+  {a:'fill',t:'2. Lage eingefüllt',h:'Jetzt die zweite Lage einfüllen, etwas über den Rand.'},
+  {a:'stamp',k:10,t:'2. Lage: 10 Stöße',h:'Auch die zweite Lage mit 10 Stößen ausgleichen.',ov:'Mehr als 10 Stöße – die Lage wird zu stark verdichtet.'},
+  {a:'strike',t:'Abgestrichen, Tisch gesäubert',h:'Den Überstand bündig abstreichen und die Tischplatte rund um die Form säubern.'},
+  {a:'wait',t:'30 s gewartet',h:'Nach dem Abstreichen 30 Sekunden warten.'},
+  {a:'lift',t:'Form senkrecht abgezogen',h:'Die Form in 3 bis 6 Sekunden senkrecht nach oben abziehen.'},
+  {a:'drop',k:15,t:'15 Hubschläge',h:'Die Tischplatte 15-mal bis zum Anschlag anheben und fallen lassen.',ov:'Mehr als 15 Hubschläge – der Kuchen läuft weiter auseinander, das Ausbreitmaß wird zu groß.'},
+  {a:'meas',k:2,t:'Zwei Durchmesser gemessen',h:'Zwei Durchmesser parallel zu den Tischkanten messen.'}],
+ init:()=>({wet:0,form:0,fill:0,struck:0,lifted:0,drops:0,meas:[],d:200,d0:220,wt:0}),
+ fx(s,a){
+  if(a==='wet'){s.wet=1;s.an.wet=.6;sfx('water');}
+  else if(a==='form'){s.form=1;sfx('clank');}
+  else if(a==='fill'){s.fill++;s.an.fill=.5;sfx('shovel');}
+  else if(a==='stamp'){s.an.stamp=.22;sfx('stamp');}
+  else if(a==='strike'){s.struck=1;s.an.strike=.5;sfx('scrape');}
+  else if(a==='wait'){s.busy=1;s.wt=30;}
+  else if(a==='lift'){s.form=0;s.lifted=1;s.d0=215+Math.max(0,s.sp.a-340)*.12;s.d=s.d0;s.an.lift=.6;sfx('lift');}
+  else if(a==='drop'){s.drops++;const k=4.5;s.d=s.d0+(s.sp.a-s.d0)*(1-Math.exp(-s.drops/k))/(1-Math.exp(-15/k));s.an.drop=.3;sfx('thud');if(s.drops===15)say('15 Hubschläge. Jetzt messen.');}
+  else if(a==='meas'){const m=r10(s.d);if(!s.meas.length)s.off=pick([10,20,-10,-20]);const v=s.meas.length?m-s.off:m+s.off;s.meas.push(v);sfx('tick');say(`Maßband angelegt: ${s.meas.length===1?'d₁':'d₂'} = ${v} mm`);}
+ },
+ tick(s,dt){if(s.wt>0){s.wt=Math.max(0,s.wt-dt*7);if(!s.wt){s.busy=0;s._ui=1;sfx('ding');say('30 Sekunden sind um.');}return true;}},
+ draw(s){
+  const cx=500,cy=318,K=.771,ca=(ST.ab.seq[s.i]||{}).a;
+  const up=s.an.drop?Math.sin(Math.PI*(1-s.an.drop/.3))*20:0;
+  let g=bucketSvg(100,428,1,'Probe')+`<path d="M150 424l46-10 8 7-46 10z" fill="#aab1b7" ${STK}/><rect x="200" y="410" width="34" height="8" rx="3" fill="url(#gWd)" transform="rotate(-12 200 410)"/>`;
+  g+=`<circle cx="915" cy="410" r="24" fill="#f2c230" ${STK}/><circle cx="915" cy="410" r="8" fill="#59606a"/>`+T(915,374,'Maßband');
+  g+=Rc(256,402,488,24,'#4b525a','rx="3"')+Rc(752,cy+62,16,40,'#3b4046','rx="2"')+T(790,cy+160,'Anschlag','cl');
+  let p=`<rect x="230" y="${cy-85}" width="540" height="170" rx="4" fill="#cfd4d8" ${STK}/><rect x="230" y="${cy+85}" width="540" height="10" fill="#8e959c"/>`;
+  if(s.wet)p+=`<rect x="232" y="${cy-83}" width="536" height="166" rx="3" fill="#4f88b8" opacity="${s.an.wet?.34:.16}"/>`;
+  p+=`<path d="M236 ${cy}H764M${cx} ${cy-82}V${cy+82}" stroke="#a3aab0" stroke-width="1.5"/>`+E(cx,cy,77,24,'none','stroke="#59606a" stroke-width="2" stroke-dasharray="6 5"')+E(300,cy-85,11,5,'#59606a')+E(700,cy-85,11,5,'#59606a')+Rc(466,cy+95,68,9,'#3b4046','rx="3"');
+  if(s.lifted){
+   const rx=s.d/2*K,ry=rx*.31,h=clamp(150*Math.pow(s.d0/s.d,2)*(s.drops?1:.82),5,150),rx2=Math.max(12,rx*.45);
+   if(s.sp.seg&&s.drops>=5){p+=E(cx,cy,rx+18,ry+7,'#86b6d8','opacity=".65"');for(let i=0;i<16;i++){const q=i/16*Math.PI*2+.3;p+=E((cx+Math.cos(q)*(rx+5)).toFixed(1),(cy+Math.sin(q)*(ry+2)).toFixed(1),5+i%3,3.6,i%2?'#77736b':'#9b958a');}}
+   p+=E(cx,cy,rx,ry,'url(#pB)','stroke="#6c6861" stroke-width="1.5"');
+   p+=`<path d="M${cx-rx} ${cy}C${cx-rx} ${cy-h*.55} ${cx-rx2} ${cy-h} ${cx} ${cy-h}C${cx+rx2} ${cy-h} ${cx+rx} ${cy-h*.55} ${cx+rx} ${cy}A${rx} ${ry} 0 0 1 ${cx-rx} ${cy}Z" fill="url(#pB)" stroke="#6c6861" stroke-width="1.5"/>`;
+   if(s.meas.length){let tk='';for(let x=cx-rx+10;x<cx+rx;x+=10)tk+=`M${x.toFixed(1)} ${cy-4}v4`;p+=`<rect x="${cx-rx}" y="${cy-5}" width="${2*rx}" height="10" fill="#f2c230" stroke="#8a6d00"/><path d="${tk}" stroke="#5a4700"/>`+T(cx,cy-97,`d₁ = ${s.meas[0]} mm`,'ml');}
+   if(s.meas.length>1)p+=`<rect x="${cx-5}" y="${cy-ry}" width="10" height="${2*ry}" fill="#f2c230" stroke="#8a6d00"/>`+T(cx+rx*.55+30,cy+ry+22,`d₂ = ${s.meas[1]} mm`,'ml');
+  }
+  const fy=cy-150;
+  if(s.form||s.an.lift){
+   let hf=s.fill===0?0:s.fill===1?72:(s.struck?150:162);
+   if(s.an.fill){const pv=s.fill===1?0:72;hf=pv+(hf-pv)*(1-s.an.fill/.5);}
+   if(hf>0&&s.form){const hc=Math.min(hf,150),yl=cy-hc,rxl=77-27*hc/150;
+    p+=`<clipPath id="cF"><path d="M${cx-77} ${cy}L${cx-50} ${fy}H${cx+50}L${cx+77} ${cy}A77 24 0 0 1 ${cx-77} ${cy}Z"/></clipPath><rect x="${cx-80}" y="${yl}" width="160" height="${cy+26-yl}" fill="url(#pB)" clip-path="url(#cF)"/>`+E(cx,yl,rxl,rxl*.31,'#7d7a73');
+    if(hf>150)p+=`<path d="M${cx-48} ${fy}Q${cx} ${fy-38} ${cx+48} ${fy}Z" fill="url(#pB)" stroke="#6c6861"/>`;}
+   const lf=s.an.lift?(1-s.an.lift/.6)*170:0;
+   p+=`<g transform="translate(0 ${-lf})" opacity="${s.an.lift?(s.an.lift/.6).toFixed(2):1}"><path d="M${cx-77} ${cy}L${cx-50} ${fy}A50 16 0 0 0 ${cx+50} ${fy}L${cx+77} ${cy}A77 24 0 0 1 ${cx-77} ${cy}Z" fill="url(#gSt)" fill-opacity=".36" stroke="#4b525a" stroke-width="2.5"/>${E(cx,fy,50,16,'none','stroke="#4b525a" stroke-width="2.5"')}<rect x="${cx-106}" y="${cy-8}" width="30" height="9" rx="2" fill="#6b737b"/><rect x="${cx+76}" y="${cy-8}" width="30" height="9" rx="2" fill="#6b737b"/><path d="M${cx-60} ${fy+44}h-18v26h22M${cx+60} ${fy+44}h18v26h-22" fill="none" stroke="#4b525a" stroke-width="4"/></g>`;
+   if(s.form)g+=T(36,40,'Form im Schnitt gezeichnet – so siehst du den Füllstand.','sl','start');
+  }
+  g+=`<g transform="translate(0 ${(-up).toFixed(1)})">${p}</g>`;
+  const ph=s.an.stamp?Math.sin(Math.PI*(1-s.an.stamp/.22)):0;
+  if((ca==='stamp'||s.an.stamp)&&s.form){const hf=s.fill===1?72:150,bot=cy-hf-28+ph*26;g+=`<rect x="${cx-9}" y="${(bot-230).toFixed(1)}" width="18" height="230" rx="6" fill="url(#gWd)" stroke="#7a5428" stroke-width="1.5"/>`;}
+  else if(s.an.strike)g+=`<rect x="${(cx-150+(1-s.an.strike/.5)*100).toFixed(1)}" y="${fy-14}" width="200" height="16" rx="7" fill="url(#gWd)" stroke="#7a5428" stroke-width="1.5"/>`;
+  else g+=`<rect x="836" y="150" width="18" height="230" rx="6" fill="url(#gWd)" stroke="#7a5428" stroke-width="1.5" transform="rotate(8 845 380)"/>`+T(870,140,'Stampfer');
+  if(s.wt>0){const f=1-s.wt/30,a=f*2*Math.PI;g+=`<circle cx="880" cy="110" r="50" fill="#fff" ${STK}/>${f>0?`<path d="M880 110V60A50 50 0 ${f>.5?1:0} 1 ${(880+50*Math.sin(a)).toFixed(1)} ${(110-50*Math.cos(a)).toFixed(1)}Z" fill="#ff8a4c" opacity=".55"/>`:''}<text x="880" y="120" class="big" style="fill:#1d2024" text-anchor="middle">${Math.ceil(s.wt)} s</text>`;}
+  return g;
+ },
+ info:s=>`Bestellt: <b>${s.sp.ko}</b> · ${s.sp.fk||'C25/30'} · Größtkorn ${s.sp.gk||16} mm`,
+ fields:()=>[{id:'d1',l:'Durchmesser d₁',u:'mm',big:1,d:0},{id:'d2',l:'Durchmesser d₂',u:'mm',big:1,d:0},{id:'a',l:'Ausbreitmaß a',u:'mm',big:1,d:0},
+  {id:'kl',l:'Konsistenzklasse',sel:KOT},{id:'ku',l:'Aussehen des Kuchens',sel:['gleichmäßig und kompakt','entmischt: Wasserrand, Grobkorn außen']},{id:'en',l:'Entscheidung',sel:['Beton annehmen','Beton zurückweisen']}],
+ solve(s){const[d1,d2]=s.meas,a=(d1+d2)/2,kl=KO.findIndex(k=>k[0]===kcl(a)),seg=s.sp.seg?1:0;
+  return{d1:{v:d1,t:0,w:'Den Wert vom Maßband für d₁ übernehmen.'},d2:{v:d2,t:0,w:'Den Wert vom Maßband für d₂ übernehmen.'},a:{v:a,t:5,w:'a = (d₁ + d₂) / 2'},kl:{o:kl,w:'Vergleiche a mit den Grenzen der Klassen F1 bis F6.'},ku:{o:seg,w:'Schau dir den Kuchen im Bild genau an.'},en:{o:(seg||KO[kl][0]!==s.sp.ko)?1:0,w:`Bestellt war ${s.sp.ko}. Eine andere Klasse oder entmischter Beton wird zurückgewiesen.`}};},
+ sum:(s,o)=>`Ausbreitmaß a = ${nf(o.a.v)} mm → ${KO[o.kl.o][0]}${s.sp.seg?', Kuchen entmischt':''} · ${o.en.o?'Beton zurückgewiesen':'Beton angenommen'}`
+};
+
+/* Rohdichte und Temperatur */
+function contSvg(s,cx,base){const H=120,rx=62,ry=17;let c='';const hf=s.fill===0?0:s.fill===1?58:(s.struck?H:H+8);
+ if(hf){const hc=Math.min(hf,H);c+=`<path d="M${cx-rx+3} ${base-hc}V${base}A${rx-3} ${ry-1} 0 0 0 ${cx+rx-3} ${base}V${base-hc}Z" fill="url(#pB)"/>`+E(cx,base-hc,rx-3,ry-1,s.vib?'#8f8b84':'#7d7a73');if(hf>H)c+=`<path d="M${cx-rx+6} ${base-H}Q${cx} ${base-H-34} ${cx+rx-6} ${base-H}Z" fill="url(#pB)"/>`;if(s.vib)c+=bubbles(cx,base-hc,rx-12,ry-5,Math.round(9*Math.max(0,1-s.vt/VIBN)));}
+ c+=cyl(cx,base,rx,ry,H,'url(#gSt)','none',.42);
+ if(s.fill>=2&&!s.clean)c+=`<circle cx="${cx-30}" cy="${base-40}" r="7" fill="#8b8780"/><circle cx="${cx+22}" cy="${base-70}" r="5" fill="#8b8780"/><circle cx="${cx+40}" cy="${base-22}" r="6" fill="#8b8780"/>`;
+ return c+T(cx,base-H/2+6,'V = 8,00 l','sl2');}
+ST.rd={n:'Rohdichte & Temperatur',k:'Frischbeton · DIN EN 12350-6',eq:['waage','thermo','topf','ruettel'],
+ acts:[['temp','Temperatur messen'],['tara','Behälter leer wiegen'],['fill','Einfüllen'],['vib','Rütteln'],['strike','Abziehen'],['clean','Außen säubern'],['weigh','Wiegen']],
+ seq:[
+  {a:'temp',t:'Frischbetontemperatur gemessen',h:'Zuerst die Temperatur im Probeneimer messen – sonst kühlt der Beton ab oder erwärmt sich.'},
+  {a:'tara',t:'Leeren Behälter gewogen (m₁)',h:'Den leeren, sauberen Messbehälter wiegen.'},
+  {a:'fill',t:'1. Lage eingefüllt',h:'Den Beton in zwei Lagen einfüllen.'},
+  {a:'vib',hold:1,t:'1. Lage gerüttelt',h:'Jede Lage auf dem Rütteltisch verdichten, bis keine großen Luftblasen mehr aufsteigen.'},
+  {a:'fill',t:'2. Lage eingefüllt',h:'Die zweite Lage mit etwas Überstand einfüllen.'},
+  {a:'vib',hold:1,t:'2. Lage gerüttelt',h:'Auch die zweite Lage verdichten.'},
+  {a:'strike',t:'Bündig abgezogen',h:'Den Überstand mit dem Abziehlineal bündig abziehen.'},
+  {a:'clean',t:'Behälter außen gesäubert',h:'Den Behälter außen sauber wischen – anhaftender Beton würde mitgewogen.'},
+  {a:'weigh',t:'Gefüllten Behälter gewogen (m₂)',h:'Jetzt den gefüllten Behälter wiegen.'}],
+ init:()=>({m1:r3(rnd(6.2,7.4)),V:8,fill:0,vq:[],T:null,Tshow:0,pos:'bench',disp:null,struck:0,clean:0,dens:1}),
+ fx(s,a){
+  if(a==='temp'){s.T=s.sp.T;s.Tshow=s.sp.airT==null?15:s.sp.airT;s.an.temp=1.6;sfx('beep');}
+  else if(a==='tara'){s.pos='scale';s.disp=s.m1;sfx('beep');}
+  else if(a==='fill'){s.pos='rtt';s.fill++;s.disp=null;sfx('shovel');}
+  else if(a==='vibOff'){if(vibEval(s)<0)s.dens-=.012;}
+  else if(a==='strike'){s.struck=1;s.an.strike=.5;sfx('scrape');}
+  else if(a==='clean'){s.clean=1;sfx('water');}
+  else if(a==='weigh'){s.pos='scale';s.m2=r3(s.m1+s.sp.rho*s.dens*s.V/1000);s.disp=s.m2;sfx('beep');}
+ },
+ tick(s,dt){if(s.an.temp){const k=1-s.an.temp/1.6;s.Tshow=(s.sp.airT==null?15:s.sp.airT)+(s.T-(s.sp.airT==null?15:s.sp.airT))*Math.min(1,k*1.15);return true;}if(s.T!=null&&s.Tshow!==s.T&&!s.an.temp){s.Tshow=s.T;return true;}},
+ draw(s){
+  let g=bucketSvg(110,428,1,'Probe');
+  if(s.T!=null)g+=`<path d="M130 380L152 252" stroke="#59606a" stroke-width="5" stroke-linecap="round"/><rect x="118" y="196" width="104" height="58" rx="8" fill="#2d3237"/><rect x="126" y="204" width="88" height="27" rx="3" fill="#ffd27a"/><text x="208" y="224" class="lcd" text-anchor="end">${nf(s.Tshow,1)} °C</text>`+T(170,248,'Thermometer','sw');
+  else g+=`<rect x="186" y="414" width="72" height="14" rx="5" fill="#2d3237"/><path d="M258 421H318" stroke="#59606a" stroke-width="4" stroke-linecap="round"/>`;
+  g+=rttSvg(470,430,!!s.vib,240,s.pos==='rtt'?contSvg(s,470,402):'')+vibLabel(s,470,190);
+  g+=scaleSvg(800,425,s.disp,'kg',3)+(s.pos==='scale'?contSvg(s,800,409):'')+T(800,478,'Waage','cl');
+  if(s.pos==='bench')g+=contSvg(s,650,428);
+  if(s.an.strike)g+=`<rect x="${(380+(1-s.an.strike/.5)*70).toFixed(1)}" y="${402-128}" width="150" height="9" rx="3" fill="#59606a"/>`;
+  if(s.sp.airT!=null)g+=T(36,40,`Lufttemperatur draußen: ${nf(s.sp.airT,0)} °C`,'sl','start');
+  return g;
+ },
+ info:s=>`${s.sp.airT!=null?`Lufttemperatur: <b>${nf(s.sp.airT,0)} °C</b> · `:''}Behältervolumen V = 8,00 l`,
+ fields:()=>[{id:'T',l:'Frischbetontemperatur',u:'°C',d:1},{id:'tz',l:'Temperatur',sel:['zulässig – Beton annehmen','nicht zulässig – Beton zurückweisen']},
+  {id:'m1',l:'Behälter leer m₁',u:'kg',d:3},{id:'m2',l:'Behälter gefüllt m₂',u:'kg',d:3},{id:'rho',l:'Frischbetonrohdichte ρ',u:'kg/m³',big:1,d:0}],
+ solve(s){const T0=s.T,mn=s.sp.airT!=null&&s.sp.airT<-3?10:5,ok=T0>=mn&&T0<=30,rho=(s.m2-s.m1)/s.V*1000;
+  return{T:{v:T0,t:.05,w:'Den Wert vom Thermometer übernehmen.'},tz:{o:ok?0:1,w:`Mindestens +${mn} °C${mn===10?' (Luft unter −3 °C)':''}, höchstens +30 °C.`},m1:{v:s.m1,t:.001,w:'Anzeige der Waage beim leeren Behälter.'},m2:{v:s.m2,t:.001,w:'Anzeige der Waage beim gefüllten Behälter.'},rho:{v:rho,t:3,w:'ρ = (m₂ − m₁) / V. Mit V in dm³ erhältst du kg/dm³, mal 1000 gibt kg/m³.'}};},
+ sum:(s,o)=>`Frischbetontemperatur ${nf(o.T.v,1)} °C (${o.tz.o?'nicht zulässig':'zulässig'}) · Rohdichte ${nf(o.rho.v)} kg/m³`
+};
+
+/* Luftgehalt */
+const gAng=L=>-120+24*L;
+function lpGauge(cx,cy,r,ang,nw){
+ let t=`<circle cx="${cx}" cy="${cy}" r="${r+14}" fill="#a3aab0" ${STK}/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fbfbf8" stroke="#3b4046" stroke-width="2"/>`,tk='';
+ const P=(a,rr)=>{const q=a*Math.PI/180;return[(cx+Math.sin(q)*rr).toFixed(1),(cy-Math.cos(q)*rr).toFixed(1)];};
+ for(let i=0;i<=100;i++){const a=-120+2.4*i,L=i%10===0?22:i%5===0?15:9,[x1,y1]=P(a,r-4),[x2,y2]=P(a,r-4-L);tk+=`M${x1} ${y1}L${x2} ${y2}`;}
+ t+=`<path d="${tk}" stroke="#1d2024" stroke-width="1.5"/>`;
+ for(let i=0;i<=10;i++){const[x,y]=P(-120+24*i,r-44);t+=`<text x="${x}" y="${+y+7}" class="gn" text-anchor="middle">${i}</text>`;}
+ const[a1,b1]=P(-130,r-2),[a2,b2]=P(-130,r-30),[a3,b3]=P(-150,r-14);
+ t+=`<path d="M${a1} ${b1}L${a2} ${b2}" stroke="#d62828" stroke-width="6"/><circle cx="${a3}" cy="${b3}" r="4" fill="#3b4046"/>`+`<text x="${cx}" y="${cy+r*.42}" class="gl" text-anchor="middle">Luftgehalt in %</text><text x="${(+a2+20).toFixed(1)}" y="${(+b2+30).toFixed(1)}" class="gs" text-anchor="middle">Start</text>`;
+ const q=ang*Math.PI/180;t+=`<path d="M${(cx-Math.sin(q)*20).toFixed(1)} ${(cy+Math.cos(q)*20).toFixed(1)}L${(cx+Math.sin(q)*(r-8)).toFixed(1)} ${(cy-Math.cos(q)*(r-8)).toFixed(1)}" stroke="#c4500f" stroke-width="${nw||3}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="#3b4046"/>`;
+ return t;}
+function lpAng(s){if(!s.rel)return -150+20*s.P;const k=s.an.rel?1-s.an.rel/1.4:1,e=1-Math.pow(1-k,3);return -130+(gAng(s.Lt)+130)*e+(s.an.knock?Math.sin(s.an.knock*60)*1.2:0);}
+ST.lp={n:'Luftgehalt',k:'Frischbeton · DIN EN 12350-7',eq:['lp','ruettel'],
+ acts:[['fill','Einfüllen'],['vib','Rütteln'],['strike','Abziehen'],['lid','Deckel aufsetzen'],['water','Wasser einfüllen'],['close','Ventile schließen'],['pump','Pumpen'],['bleed','Feinablass'],['release','Überströmen'],['read','Ablesen']],
+ seq:[
+  {a:'fill',t:'1. Lage eingefüllt',h:'Den Topf in Lagen füllen, zuerst etwa zur Hälfte.'},
+  {a:'vib',hold:1,t:'1. Lage gerüttelt',h:'Jede Lage verdichten, bis keine großen Luftblasen mehr aufsteigen. LP-Beton nicht zu lange rütteln!'},
+  {a:'fill',t:'2. Lage eingefüllt',h:'Die zweite Lage mit Überstand einfüllen.'},
+  {a:'vib',hold:1,t:'2. Lage gerüttelt',h:'Auch die zweite Lage verdichten.'},
+  {a:'strike',t:'Abgezogen, Rand gesäubert',h:'Bündig abziehen und den Flansch säubern, damit der Deckel dicht sitzt.'},
+  {a:'lid',t:'Deckel aufgesetzt und verriegelt',h:'Den Deckel aufsetzen und die Spannverschlüsse schließen.'},
+  {a:'water',t:'Wasser eingefüllt',h:'Bei offenen Ventilen Wasser einfüllen, bis es ohne Luftblasen am anderen Ventil austritt.'},
+  {a:'close',t:'Ventile geschlossen',h:'Beide Ventile schließen.'},
+  {a:'pump',rep:1,free:['bleed'],t:'Auf die Startmarke gepumpt',h:'Pumpen, bis der Zeiger genau auf der roten Startmarke steht. Mit dem Feinablass nachstellen.'},
+  {a:'release',t:'Überströmen lassen',h:'Das Überströmventil öffnen: Die Luft gleicht sich mit dem Topf aus, der Zeiger zeigt den Luftgehalt.',ok:s=>Math.abs(s.P-1)>.021?'Der Zeiger steht nicht genau auf der roten Startmarke. Mit „Pumpen“ und „Feinablass“ nachstellen.':''},
+  {a:'read',t:'Abgelesen',h:'Leicht an das Manometer klopfen und den Luftgehalt ablesen.'}],
+ init:()=>({fill:0,vq:[],struck:0,lid:0,water:0,closed:0,P:0,rel:0,read:0,dv:0}),
+ fx(s,a){
+  if(a==='fill'){s.fill++;sfx('shovel');}
+  else if(a==='vibOff'){const q=vibEval(s,1);if(q<0)s.dv+=.7;if(q>0)s.dv-=.6;}
+  else if(a==='strike'){s.struck=1;sfx('scrape');}
+  else if(a==='lid'){s.lid=1;sfx('clank');}
+  else if(a==='water'){s.water=1;s.an.water=1.2;sfx('water');}
+  else if(a==='close'){s.closed=1;sfx('click');}
+  else if(a==='pump'){s.P=Math.min(1.35,s.P+(s.P<.74?rnd(.17,.23):rnd(.022,.05)));s.an.pump=.3;sfx('pump');}
+  else if(a==='bleed'){s.P=Math.max(0,s.P-rnd(.012,.026));sfx('scrape');}
+  else if(a==='release'){s.rel=1;s.Lt=Math.max(.6,r1(s.sp.L+s.dv));s.an.rel=1.4;sfx('hiss');}
+  else if(a==='read'){s.read=1;s.an.knock=.35;sfx('tick');say('Ans Glas geklopft – der Zeiger steht still. Lies den Wert in der Lupe ab.');}
+ },
+ draw(s){
+  const cx=300,base=402,H=86,rx=86,ry=22;let pot='';
+  const hf=s.fill===0?0:s.fill===1?42:(s.struck?H:H+8);
+  if(hf&&!s.lid){const hc=Math.min(hf,H);pot+=`<path d="M${cx-rx+3} ${base-hc}V${base}A${rx-3} ${ry-1} 0 0 0 ${cx+rx-3} ${base}V${base-hc}Z" fill="url(#pB)"/>`+E(cx,base-hc,rx-3,ry-1,s.vib?'#8f8b84':'#7d7a73');if(hf>H)pot+=`<path d="M${cx-rx+8} ${base-H}Q${cx} ${base-H-30} ${cx+rx-8} ${base-H}Z" fill="url(#pB)"/>`;if(s.vib)pot+=bubbles(cx,base-hc,rx-14,ry-6,Math.round(9*Math.max(0,1-s.vt/VIBN)));}
+  pot+=cyl(cx,base,rx,ry,H,'url(#gSt)',s.lid?'#b9bfc5':'none',s.lid?0:.42);
+  if(s.lid){const y=base-H,ang=lpAng(s),q=ang*Math.PI/180,pu=s.an.pump?Math.sin(Math.PI*(1-s.an.pump/.3))*14:0;
+   pot+=E(cx,y,rx+6,ry+3,'#b9bfc5',STK)+`<path d="M${cx-rx} ${y}C${cx-rx} ${y-66} ${cx+rx} ${y-66} ${cx+rx} ${y}Z" fill="url(#gStV)" ${STK}/>`;
+   for(const dx of[-80,-40,40,80])pot+=Rc(cx+dx-5,y-6,10,18,'#4b525a','rx="2"');
+   pot+=`<rect x="${cx+22}" y="${y-110+pu}" width="10" height="64" fill="#8e959c" ${STK}/><rect x="${cx+10}" y="${y-118+pu}" width="34" height="12" rx="5" fill="#2d3237"/>`;
+   pot+=`<circle cx="${cx}" cy="${y-62}" r="22" fill="#fbfbf8" stroke="#3b4046" stroke-width="3"/><path d="M${cx} ${y-62}L${(cx+Math.sin(q)*16).toFixed(1)} ${(y-62-Math.cos(q)*16).toFixed(1)}" stroke="#c4500f" stroke-width="2.5"/>`;
+   for(const sd of[-1,1]){const vx=cx+sd*62,vy=y-22;pot+=`<rect x="${vx-7}" y="${vy-6}" width="14" height="14" rx="3" fill="#6b737b"/>`+(s.closed?`<rect x="${vx-3}" y="${vy-24}" width="6" height="20" rx="2" fill="#d62828"/>`:`<rect x="${vx-3+sd*4}" y="${vy-4}" width="22" height="6" rx="2" fill="#d62828" transform="${sd<0?`rotate(180 ${vx} ${vy})`:''}"/>`);}
+   pot+=`<rect x="${cx-46}" y="${y-58}" width="22" height="8" rx="3" fill="${s.rel?'#2f6f3a':'#2d3237'}" transform="rotate(${s.rel?-35:0} ${cx-35} ${y-54})"/>`;
+   if(s.an.water)pot+=`<path d="M${cx+80} ${y-20}q6 20 2 40" stroke="#6fb3e0" stroke-width="4" fill="none"/>`+bubbles(cx+70,y-30,10,8,3);
+  }
+  let g=bucketSvg(96,428,1,'Probe')+rttSvg(cx,430,!!s.vib,240,pot)+vibLabel(s,cx,140);
+  const ang=lpAng(s),GX=640,GY=215,GR=140;g+=lpGauge(GX,GY,GR,ang)+T(GX,44,'Manometer am Deckel (vergrößert)');
+  if(s.read){const q=ang*Math.PI/180,tx=GX+Math.sin(q)*(GR-28),ty=GY-Math.cos(q)*(GR-28),lx=880,ly=392,lr=100;
+   g+=`<clipPath id="cL"><circle cx="${lx}" cy="${ly}" r="${lr}"/></clipPath><g clip-path="url(#cL)"><rect x="${lx-lr}" y="${ly-lr}" width="${2*lr}" height="${2*lr}" fill="#fbfbf8"/><g transform="translate(${lx} ${ly}) scale(2.4) translate(${(-tx).toFixed(1)} ${(-ty).toFixed(1)})">${lpGauge(GX,GY,GR,ang,1.1)}</g></g><circle cx="${lx}" cy="${ly}" r="${lr}" fill="none" stroke="#2d3237" stroke-width="9"/><path d="M${lx-72} ${ly+72}l-30 30" stroke="#2d3237" stroke-width="15" stroke-linecap="round"/>`+T(lx,ly-lr-12,'Lupe');}
+  return g;
+ },
+ info:s=>`Größtkorn <b>${s.sp.gk} mm</b> · Expositionsklasse XF4 · Luftporenbeton`,
+ fields:()=>[{id:'L',l:'Luftgehalt (abgelesen)',u:'%',d:1},{id:'Le',l:'Mindestwert für diesen Einzelwert',u:'%',d:1},{id:'ok',l:'Bewertung',sel:['Anforderung erfüllt','Anforderung nicht erfüllt']}],
+ solve(s){const Lm=LPMIN[s.sp.gk],Le=Lm-.5;return{L:{v:s.Lt,t:.1,w:'Den Zeiger in der Lupe auf 0,1 % genau ablesen.'},Le:{v:Le,t:.001,w:`Größtkorn ${s.sp.gk} mm: Mittelwert mindestens ${sv(Lm)} %, ein Einzelwert darf höchstens 0,5 % darunter liegen.`},ok:{o:s.Lt>=Le-1e-9?0:1,w:'Vergleiche den abgelesenen Wert mit dem Mindestwert.'}};},
+ sum:(s,o)=>`Luftgehalt ${nf(o.L.v,1)} % (mindestens ${nf(o.Le.v,1)} %) · ${o.ok.o?'nicht erfüllt':'erfüllt'}`
+};
+
+/* Würfel herstellen */
+function moldSvg(s,x,base,i){const w=100,d=22,dy=16,x0=x-50,yT=base-100;let m='';
+ const top=`M${x0} ${yT}L${x0+d} ${yT-dy}H${x0+w+d}L${x0+w} ${yT}Z`,hf=s.fill===0?0:s.fill===1?50:(s.struck?100:104);
+ if(hf){const hc=Math.min(hf,100);m+=Rc(x0,base-hc,w,hc,'url(#pB)');m+=`<path d="M${x0} ${base-hc}L${x0+d} ${base-hc-dy}H${x0+w+d}L${x0+w} ${base-hc}Z" fill="${s.vib?'#8f8b84':'#7d7a73'}"/>`;if(hf>100)m+=`<path d="M${x0+6} ${yT-2}Q${x0+60} ${yT-40} ${x0+w+d-6} ${yT-14}L${x0+w} ${yT}H${x0}Z" fill="url(#pB)"/>`;if(s.vib)m+=bubbles(x0+60,base-hc-8,40,6,Math.round(5*Math.max(0,1-s.vt/VIBN)));}
+ m+=`<path d="M${x0+w} ${base}L${x0+w+d} ${base-dy}V${yT-dy}L${x0+w} ${yT}Z" fill="#8e959c" ${STK}/><rect x="${x0}" y="${yT}" width="${w}" height="100" fill="url(#gSt)" fill-opacity=".38" ${STK}/><path d="${top}" fill="none" ${STK}/>`+Rc(x0-6,base-5,w+d+12,6,'#6b737b');
+ if(s.oil)m+=`<path d="M${x0+8} ${yT+10}l14 76M${x0+74} ${yT+12}l10 70" stroke="#e8cf7a" stroke-width="2" opacity=".45"/>`;
+ if(s.label)m+=`<rect x="${x0+18}" y="${yT+36}" width="64" height="24" rx="3" fill="#fff" ${STK}/><text x="${x0+50}" y="${yT+53}" class="sl2" text-anchor="middle">W${i+1}</text>`;
+ if(s.cover)m+=`<path d="M${x0-5} ${yT+3}L${x0+d-5} ${yT-dy-5}H${x0+w+d+5}L${x0+w+5} ${yT+3}Z" fill="#e8f1f8" fill-opacity=".75" stroke="#8fa8bb"/>`;
+ return m;}
+ST.wh={n:'Würfel herstellen',k:'Festbeton · DIN EN 12390-2',eq:['formen','ruettel'],
+ acts:[['oil','Formen einölen'],['fill','Einfüllen'],['vib','Rütteln'],['strike','Abziehen'],['label','Beschriften'],['cover','Abdecken'],['lagW','Lagern: Wasser'],['lagD','Lagern: trocken nach DIN 1045-2']],
+ seq:[
+  {a:'oil',t:'Formen eingeölt',h:'Zuerst die Formen dünn mit Schalöl einstreichen, damit sich die Würfel später lösen.'},
+  {a:'fill',t:'1. Lage eingefüllt',h:'Den Beton in zwei Lagen einfüllen.'},
+  {a:'vib',hold:1,t:'1. Lage gerüttelt',h:'Jede Lage auf dem Rütteltisch verdichten.'},
+  {a:'fill',t:'2. Lage eingefüllt',h:'Die zweite Lage mit Überstand einfüllen.'},
+  {a:'vib',hold:1,t:'2. Lage gerüttelt',h:'Auch die zweite Lage verdichten.'},
+  {a:'strike',t:'Abgezogen und geglättet',h:'Den Überstand bündig abziehen und die Oberfläche glätten.'},
+  {a:'label',t:'Würfel beschriftet',h:'Jeden Würfel eindeutig kennzeichnen.'},
+  {a:'cover',t:'Abgedeckt',h:'Die Formen abdecken, damit der Beton nicht austrocknet.'},
+  {a:'lag',alt:['lagW','lagD'],t:'Eingelagert',h:'Jetzt einlagern: so, wie es der Auftrag verlangt.'}],
+ init:()=>({fill:0,vq:[],oil:0,struck:0,label:0,cover:0,q:1,nest:0,lag:null,day:0,store:0}),
+ fx(s,a){
+  if(a==='oil'){s.oil=1;sfx('scrape');}
+  else if(a==='fill'){s.fill++;sfx('shovel');}
+  else if(a==='vibOff'){const q=vibEval(s);if(q<0){s.q*=.93;s.nest=1;}if(q>0)s.q*=.98;}
+  else if(a==='strike'){s.struck=1;sfx('scrape');}
+  else if(a==='label'){s.label=1;sfx('tick');}
+  else if(a==='cover'){s.cover=1;sfx('lift');}
+  else if(a==='lagW'||a==='lagD'){s.lag=a==='lagW'?'W':'D';if(s.sp.lag&&s.sp.lag!==s.lag)err(`Laut Auftrag sollen die Würfel ${s.sp.lag==='W'?'unter Wasser':'trocken nach DIN 1045-2'} gelagert werden.`,1);s.store=1;s.busy=1;s.day=0;sfx('water');}
+ },
+ tick(s,dt){if(s.store&&s.busy){s.day=Math.min(28,s.day+dt*9);if(s.day>=28){s.busy=0;s._ui=1;sfx('ding');say('28 Tage sind vergangen. Die Würfel sind prüfbereit.','ok');}return true;}},
+ draw(s){
+  if(s.store){const d=Math.floor(s.day),dry=s.lag==='D'&&d>7,form=d<1;let g=`<rect x="230" y="250" width="460" height="160" rx="8" fill="#7fb2d6" fill-opacity=".55" ${STK}/><rect x="230" y="250" width="460" height="14" fill="#a3aab0"/>`+T(460,478,'Wasserbecken (20 ± 2) °C','cl');
+   const cube=(x,y)=>`<rect x="${x}" y="${y}" width="70" height="70" fill="url(#pB)" stroke="#6c6861"/><path d="M${x} ${y}l14-10h70l-14 10z" fill="#9a958c"/><path d="M${x+70} ${y}l14-10v70l-14 10z" fill="#77736c"/>`;
+   if(form)g+=[0,1,2].map(i=>`<rect x="${120+i*100}" y="300" width="80" height="80" fill="#9aa1a8" ${STK}/>`).join('')+T(220,290,'Tag 1: in der Form, abgedeckt','sl');
+   else if(dry)g+=`<rect x="760" y="330" width="210" height="10" fill="#6b737b"/>`+[0,1,2].map(i=>cube(770+i*66,256)).join('')+T(865,240,'an der Luft: 20 °C / 65 %','sl');
+   else g+=[0,1,2].map(i=>cube(290+i*130,320)).join('');
+   g+=`<rect x="790" y="60" width="160" height="150" rx="10" fill="#fff" ${STK}/><rect x="790" y="60" width="160" height="38" rx="10" fill="#c4500f"/><text x="870" y="86" class="sw" text-anchor="middle" style="font-size:15px">Prüfalter</text><text x="870" y="160" class="big" style="fill:#1d2024;font-size:44px" text-anchor="middle">Tag ${Math.max(1,d)}</text>`;
+   g+=T(460,60,s.lag==='W'?'Lagerung: 1 Tag Form, dann Wasser bis zur Prüfung':'Lagerung DIN 1045-2: 1 Tag Form, 6 Tage Wasser, 21 Tage Luft','sl');
+   return g;}
+  let g=`<path d="M86 428h40v-50l-10-18h-20l-10 18z" fill="#c9a24a" ${STK}/><rect x="98" y="346" width="16" height="16" fill="#59606a"/>`+T(106,478,'Schalöl','cl')+bucketSvg(190,428,1,'Probe');
+  g+=rttSvg(500,430,!!s.vib,470,[360,500,640].map((x,i)=>moldSvg(s,x,402,i)).join(''))+vibLabel(s,500,200);
+  if(!s.oil)g+=T(36,40,'Drei Würfelformen 150 mm auf dem Rütteltisch','sl','start');
+  return g;
+ },
+ info:s=>s.sp.lag?`Auftrag: Lagerung <b>${s.sp.lag==='W'?'unter Wasser':'trocken nach DIN 1045-2'}</b>`:'Freies Üben: Lagerung frei wählbar',
+ fields:()=>[{id:'ent',l:'Ausschalen nach',sel:['frühestens 16 h, spätestens 3 Tagen','sofort nach dem Abziehen','frühestens nach 7 Tagen']},{id:'wt',l:'Temperatur des Wasserbads',sel:['(20 ± 2) °C','(5 ± 2) °C','(40 ± 2) °C']}],
+ solve:()=>({ent:{o:0,w:'Die Würfel bleiben mindestens 16 Stunden, höchstens 3 Tage in der Form.'},wt:{o:0,w:'Gelagert wird in Wasser von (20 ± 2) °C.'}}),
+ sum:s=>`3 Würfel hergestellt · Lagerung ${s.lag==='W'?'unter Wasser':'trocken nach DIN 1045-2'}`,
+ out:s=>({lag:s.lag,q:s.q,nest:s.nest})
+};
+
+/* Druckprüfung */
+const RATES=[.2,.6,1.5,3],RF={.2:.965,.6:1,1.5:1.045,3:1.09};
+function cubeSvg(x0,base,rot,nest){let c=`<rect x="${x0}" y="${base-100}" width="100" height="100" fill="url(#pB)" stroke="#6c6861"/><path d="M${x0} ${base-100}l18-12h100l-18 12z" fill="#9a958c" stroke="#6c6861"/><path d="M${x0+100} ${base}l18-12v-100l-18 12z" fill="#77736c" stroke="#6c6861"/>`;
+ const rough=`stroke="#5d5953" stroke-width="2" fill="none"`;
+ if(rot)c+=`<path d="M${x0+8} ${base-80}q12-6 24 0t24 0t24 0t16 0M${x0+8} ${base-50}q12-6 24 0t24 0t24 0t16 0M${x0+8} ${base-20}q12-6 24 0t24 0t24 0t16 0" ${rough}/><text x="${x0+50}" y="${base-58}" class="ml" text-anchor="middle" style="font-size:13px">Einfüllseite</text>`;
+ else c+=`<path d="M${x0+20} ${base-104}q10-5 20 0t20 0t20 0t20 0" ${rough}/>`;
+ if(nest)c+=`<path d="M${x0+14} ${base-30}l6-4 5 5-4 6-7-2zM${x0+64} ${base-70}l7-3 4 6-6 4-5-3zM${x0+40} ${base-14}l5-4 6 3-3 5z" fill="#3b3833"/>`;
+ return c;}
+ST.dp={n:'Druckprüfung',k:'Festbeton · DIN EN 12390-3',eq:['presse'],
+ acts:s=>[['placeW','Einsetzen: Einfüllseite oben'],['place','Einsetzen: um 90° gedreht'],['start','Prüfung starten'],['clean','Bruchstücke entfernen']],
+ seq:[0,1,2].flatMap(i=>[
+  {a:'place',bad:{placeW:'Falsch eingesetzt: Die Last muss auf zwei glatten Schalungsflächen wirken. Die raue Einfüllseite gehört zur Seite – Würfel um 90° drehen.'},t:`Würfel ${i+1} eingesetzt`,h:'Den Würfel um 90° gedreht einsetzen: Die Einfüllseite zeigt zur Seite, gedrückt wird auf Schalungsflächen.'},
+  {a:'start',t:`Würfel ${i+1} geprüft`,h:'Belastungsgeschwindigkeit prüfen (0,6 MPa/s) und die Prüfung starten.'},
+  {a:'clean',t:`Bruchstücke ${i+1} entfernt`,h:'Bruchbild ansehen und die Bruchstücke entfernen.'}]),
+ init(sp,wh){const o={rate:1.5,cube:null,k:0,F:0,Fm:null,Fs:[],curve:[],broken:0,rot:0,load:0};
+  o.lag=wh?wh.lag:sp.lag;o.q=wh?wh.q:1;o.nest=wh?wh.nest:0;o.fc=sp.fc.map(f=>f*o.q);return o;},
+ pre(s,a){if(a.startsWith('r:')){if(s.load)return err('Nicht während der Prüfung umstellen.'),true;s.rate=+a.slice(2);sfx('click');say(`Belastungsgeschwindigkeit: ${nf(s.rate,1)} MPa/s`);return true;}},
+ fx(s,a){
+  if(a==='place'||a==='placeW'){s.cube=s.k;s.rot=a==='place'?1:0;s.broken=0;s.F=0;s.Fm=null;s.curve=[[0,0]];sfx('clank');}
+  else if(a==='start'){const rf=RF[s.rate]||1;if(s.rate!==.6)err(`Belastungsgeschwindigkeit ${nf(s.rate,1)} MPa/s – vorgeschrieben sind 0,6 ± 0,2 MPa/s. Das Ergebnis ist verfälscht.`,1);
+   const f=s.fc[s.k]/(s.lag==='D'?.92:1)*rf*(s.rot?1:.9);s.Fmax=r1(f*22.5);const simT=s.Fmax/(s.rate*22.5);s.kk=simT/clamp(simT/20,2.5,6.5);s.tt=0;s.load=1;s.busy=1;hum(true,62);}
+  else if(a==='clean'){s.Fs.push(s.Fm);s.k++;s.cube=null;s.broken=0;s.F=0;sfx('shovel');}
+ },
+ tick(s,dt){if(!s.load)return;const v=s.rate*22.5;s.tt+=dt*s.kk;
+  if(!s.broken){s.F=Math.min(s.Fmax,v*s.tt);s.curve.push([s.tt,s.F]);if(s.F>=s.Fmax){s.broken=1;s.Fm=s.Fmax;s.tb=s.tt;sfx('crack');hum(false);}}
+  else{const k=(s.tt-s.tb)/(s.Fmax/v*.12);s.F=s.Fmax*Math.max(.25,1-k*.75);s.curve.push([s.tt,s.F]);if(k>=1){s.load=0;s.busy=0;s.F=0;s._ui=1;say(`Bruch bei ${nf(s.Fm,1)} kN. Bruchbild: sanduhrförmig, einwandfrei.`,'ok');}}
+  return true;},
+ draw(s){
+  const cx=430;let g=Rc(250,362,360,70,'#3b4046','rx="6"')+T(cx,402,'Druckprüfpresse 3000 kN','sw')+Rc(272,96,26,268,'url(#gSt)',STK)+Rc(562,96,26,268,'url(#gSt)',STK)+Rc(250,66,360,44,'#4b525a','rx="6"');
+  const gap=s.cube==null?44:(s.load||s.broken?0:8),py=230-gap;
+  g+=Rc(398,110,64,py-110,'url(#gSt)',STK)+Rc(364,py,132,16,'#6b737b','rx="2"')+Rc(364,346,132,16,'#6b737b','rx="2"');
+  if(s.cube!=null){if(!s.broken)g+=cubeSvg(380,346,s.rot,s.nest);
+   else g+=`<path d="M380 246H480L456 296L480 346H380L404 296Z" fill="url(#pB)" stroke="#6c6861"/><path d="M404 296l20-18 14 20 18-2M396 270l14 8M462 320l-12-8" stroke="#3b3833" stroke-width="2" fill="none"/><path d="M366 346l14-24 10 24zM480 346l10-30 16 30zM456 296l22-8 4 20z" fill="#8b8780" stroke="#6c6861"/>`;}
+  const left=3-s.k-(s.cube!=null?1:0);for(let i=0;i<left;i++){const x=36+i*66;g+=`<rect x="${x}" y="376" width="52" height="52" fill="url(#pB)" stroke="#6c6861"/><path d="M${x} 376l10-7h52l-10 7z" fill="#9a958c" stroke="#6c6861"/><path d="M${x+52} 428l10-7v-52l-10 7z" fill="#77736c" stroke="#6c6861"/>`;}
+  if(left)g+=T(36+left*33,478,'wartende Würfel','cl');
+  g+=Rc(650,66,315,312,'#23272c','rx="10"');
+  g+=`<text x="672" y="104" class="pt">Höchstkraft</text><text x="945" y="104" class="pv" text-anchor="end">${s.Fm!=null?nf(s.Fm,1):'– – –'} kN</text><text x="672" y="134" class="pt">Kraft</text><text x="945" y="134" class="pv" text-anchor="end">${nf(s.F||0,1)} kN</text><text x="672" y="164" class="pt">Belastung</text><text x="945" y="164" class="pv" text-anchor="end">${nf(s.rate,1)} MPa/s</text>`;
+  const gx=682,gy=356,gw=262,gh=160,Fmx=1500,tmx=Math.max(100,(s.curve.length?s.curve[s.curve.length-1][0]:0)*1.1);
+  g+=`<path d="M${gx} ${gy-gh}V${gy}H${gx+gw}" stroke="#6b737b" fill="none"/><text x="${gx+4}" y="${gy-gh+12}" class="pt" style="font-size:12px">F in kN</text><text x="${gx+gw}" y="${gy-6}" class="pt" style="font-size:12px" text-anchor="end">Zeit</text>`;
+  if(s.curve.length>1)g+=`<polyline points="${s.curve.filter((p,i)=>i%2===0||i===s.curve.length-1).map(p=>`${(gx+p[0]/tmx*gw).toFixed(1)},${(gy-p[1]/Fmx*gh).toFixed(1)}`).join(' ')}" fill="none" stroke="#ffb15c" stroke-width="2.5"/>`;
+  g+=T(36,40,`Würfel ${Math.min(s.k+1,3)} von 3 · ${s.lag==='D'?'trocken gelagert':'wassergelagert'}`,'sl','start');
+  return g;
+ },
+ info:s=>`Klasse <b>${s.sp.fk}</b> · Lagerung: <b>${s.lag==='D'?'trocken nach DIN 1045-2':'unter Wasser'}</b> · Fläche A = 150 mm · 150 mm`,
+ ro:s=>[0,1,2].map(i=>[`Höchstkraft Würfel ${i+1}`,s.Fs[i]!=null?nf(s.Fs[i],1)+' kN':'–']),
+ fields:()=>[{id:'f1',l:'fc,cube Würfel 1',u:'N/mm²',d:1},{id:'f2',l:'fc,cube Würfel 2',u:'N/mm²',d:1},{id:'f3',l:'fc,cube Würfel 3',u:'N/mm²',d:1},{id:'fm',l:'Mittelwert fcm',u:'N/mm²',d:1},{id:'ok',l:'Bewertung',sel:['Festigkeitsklasse erreicht','Festigkeitsklasse nicht erreicht']}],
+ solve(s){const k=s.lag==='D'?.92:1,f=s.Fs.map(F=>F*1000/22500*k),fm=avg(f),fck=fckc(s.sp.fk),ok=fm>=fck+1-1e-9&&Math.min(...f)>=fck-4-1e-9;
+  const w=`fc = F · 1000 / 22 500 mm²${k<1?', dann · 0,92 (Trockenlagerung)':''}`;
+  return{f1:{v:f[0],t:.15,w},f2:{v:f[1],t:.15,w},f3:{v:f[2],t:.15,w},fm:{v:fm,t:.15,w:'fcm = (f₁ + f₂ + f₃) / 3'},ok:{o:ok?0:1,w:`fck,cube von ${s.sp.fk} ist ${fck} N/mm². Verlangt: fcm ≥ ${fck+1} und jeder Einzelwert ≥ ${fck-4} N/mm².`}};},
+ sum:(s,o)=>`fcm = ${nf(o.fm.v,1)} N/mm² (Einzelwerte ${[o.f1,o.f2,o.f3].map(x=>nf(x.v,1)).join(' / ')}) · ${o.ok.o?'Klasse nicht erreicht':'Klasse erreicht'}`
+};
+
+/* Darrprobe */
+const REM=h=>[1,.2,.018,.0011,0][Math.min(h,4)];
+function dishSvg(cx,base,s){const dry=s.filled?1-REM(s.h):0;let d=E(cx,base,56,13,'#b9bfc5',STK);if(s.filled){d+=E(cx,base-5,46,9,'url(#pW)')+E(cx,base-5,46,9,'url(#pS)',`opacity="${dry.toFixed(2)}"`);}return d+`<path d="M${cx-56} ${base}q56 26 112 0" fill="none" ${STK}/>`;}
+ST.dw={n:'Darrprobe',k:'Gesteinskörnung · DIN EN 1097-5',eq:['waage','ofen'],quiet:1,
+ acts:[['tara','Schale wiegen'],['fill','Probe einfüllen'],['weigh','Wiegen'],['dry','Trocknen 1 h, 110 °C'],['cool','Abkühlen lassen']],
+ init(sp){const mt=r1(rnd(940,1080));return{ms:r1(rnd(180,240)),mt,mw:mt*sp.w/100,ph:0,W:[],h:0,pos:'bench',hot:0,disp:null,filled:0,last:'',pl:[]};},
+ next(s){if(s.ph===0)return'Zuerst die leere Schale wiegen.';if(s.ph===1)return'Jetzt die feuchte Probe in die Schale geben.';if(s.ph===2)return'Die feuchte Probe wiegen.';if(s.hot)return'Die heiße Probe erst abkühlen lassen, dann wiegen.';if(s.last==='dry'||s.last==='cool')return'Jetzt wiegen.';const W=s.W;if(W.length>2&&Math.abs(W[W.length-1].m-W[W.length-2].m)<=.001*(W[W.length-1].m-s.ms))return'Die letzten beiden Wägungen unterscheiden sich um höchstens 0,1 %: Massekonstanz. Jetzt das Protokoll ausfüllen.';return'Eine Stunde bei 110 °C trocknen, abkühlen lassen und wiegen – so lange, bis sich die Masse kaum noch ändert.';},
+ act(s,a){
+  if(s.ph===0){if(a!=='tara')return err(a==='fill'?'Erst die leere Schale wiegen – sonst kennst du ihre Masse nicht.':'Zuerst die leere Schale wiegen.');s.pos='scale';s.disp=s.ms;s.ph=1;sfx('beep');s.pl.push(`Schale leer: ${nf(s.ms,1)} g`);return;}
+  if(s.ph===1){if(a!=='fill')return err(a==='weigh'?'Die Schale ist noch leer.':'Jetzt die feuchte Probe in die Schale geben.');s.filled=1;s.disp=null;s.ph=2;sfx('shovel');s.pl.push('Feuchte Probe eingefüllt');return;}
+  if(s.ph===2){if(a!=='weigh')return err(a==='dry'?'Erst die feuchte Probe wiegen – sonst fehlt dir die Feuchtmasse.':'Jetzt die feuchte Probe wiegen.');s.disp=r1(s.ms+s.mt+s.mw);s.W.push({h:0,m:s.disp});s.ph=3;sfx('beep');s.pl.push(`Feucht gewogen: ${nf(s.disp,1)} g`);return;}
+  if(a==='dry'){if(s.last==='weigh'&&s.W.length>2){const W=s.W;if(Math.abs(W[W.length-1].m-W[W.length-2].m)<=.001*(W[W.length-1].m-s.ms))say('Die Masse ist schon konstant – du könntest auswerten.');}s.pos='oven';s.busy=1;s.dt=0;s.h++;s.hot=1;s.last='dry';s.disp=null;sfx('clank');return;}
+  if(a==='cool'){if(!s.hot)return err('Die Probe ist nicht heiß – abkühlen ist jetzt nicht nötig.');s.pos='exs';s.hot=0;s.busy=1;s.dt=0;s.last='cool';return;}
+  if(a==='weigh'){if(s.last==='weigh')return err('Seit der letzten Wägung hat sich nichts geändert – erst weiter trocknen.');if(s.hot)err('Heiß gewogen! Aufsteigende warme Luft verfälscht die Anzeige. Erst abkühlen lassen.',1);
+   s.pos='scale';const m=r1(s.ms+s.mt+s.mw*REM(s.h)-(s.hot?.6:0));s.disp=m;s.W.push({h:s.h,m,hot:s.hot});s.last='weigh';sfx('beep');s.pl.push(`Nach ${s.h} h trocknen: ${nf(m,1)} g${s.hot?' (heiß)':''}`);s.done=s.W.length>=2;return;}
+  if(a==='tara'||a==='fill')return err('Das ist schon erledigt.');
+ },
+ tick(s,dt){if(!s.busy)return;s.dt+=dt;if(s.pos==='oven'&&s.dt>1.5){s.busy=0;s._ui=1;sfx('ding');say(`${s.h} h bei 110 °C getrocknet.`);}if(s.pos==='exs'&&s.dt>1){s.busy=0;s._ui=1;say('Abgekühlt.');}return true;},
+ draw(s){
+  let g=`<path d="M70 425h160" stroke="#59606a" stroke-width="3"/>`+E(150,425,80,16,'#c9d6de',STK);
+  const inOven=s.pos==='oven',ovSt=inOven?(s.busy?'on':'open'):'closed';
+  if(s.pos==='exs')g+=dishSvg(150,410,s);
+  g+=`<path d="M78 420C78 300 222 300 222 420" fill="#d9eef8" fill-opacity=".45" stroke="#8fa8bb" stroke-width="2.5"/><circle cx="150" cy="318" r="9" fill="#8fa8bb"/>`+T(150,478,'Exsikkator','cl');
+  g+=scaleSvg(480,425,s.disp,'g',1)+(s.pos==='scale'?dishSvg(480,404,s):'')+T(480,478,'Waage','cl');
+  g+=ovenSvg(810,432,ovSt,inOven&&!s.busy?dishSvg(810,360,s):'');
+  if(s.pos==='bench')g+=dishSvg(310,425,s);
+  g+=T(36,40,`Trockenzeit: ${s.h} h${s.busy&&inOven?' …':''}`,'big','start');
+  if(s.hot&&!inOven)g+=`<path d="M${s.pos==='scale'?460:290} 380q6-12 0-24t0-24M${s.pos==='scale'?480:310} 380q6-12 0-24t0-24M${s.pos==='scale'?500:330} 380q6-12 0-24t0-24" stroke="#ff8a4c" stroke-width="2.5" fill="none" opacity=".8"/>`;
+  return g;
+ },
+ info:s=>`Schale leer: <b>${s.ph>0?nf(s.ms,1)+' g':'–'}</b>`,
+ ro:s=>s.W.map((w,i)=>[i?`Nach ${w.h} h trocknen${w.hot?' (heiß)':''}`:'Feucht (mit Schale)',nf(w.m,1)+' g']),
+ fields:()=>[{id:'mf',l:'Probe feucht (ohne Schale)',u:'g',d:1},{id:'mt',l:'Probe trocken (ohne Schale)',u:'g',d:1},{id:'w',l:'Wassergehalt w',u:'%',d:1}],
+ solve(s){const W=s.W,mf=W[0].m-s.ms,val=[];for(let i=2;i<W.length;i++)if(!W[i].hot&&!W[i-1].hot&&Math.abs(W[i].m-W[i-1].m)<=.001*(W[i].m-s.ms))val.push(W[i].m-s.ms);
+  const best=val.length?val[val.length-1]:null,um=pnum(s.inp.mt),mtOK=val.some(v=>Math.abs(um-v)<=.2),mt=mtOK?um:best,w=mt?(mf-mt)/mt*100:NaN;
+  return{mf:{v:mf,t:.2,w:'Feuchtmasse = Anzeige feucht − Schale.'},mt:{v:best,t:.2,ok:()=>mtOK,w:val.length?'Nimm eine Masse, bei der die Massekonstanz erreicht war (Änderung höchstens 0,1 %), und zieh die Schale ab.':'Noch keine Massekonstanz: weiter trocknen, abkühlen und wiegen, bis sich die Masse um höchstens 0,1 % ändert.'},w:{v:w,t:.06,w:'w = (m_feucht − m_trocken) / m_trocken · 100'}};},
+ sum:(s,o)=>`Wassergehalt w = ${nf(o.w.v,1)} % (feucht ${nf(o.mf.v,1)} g, trocken ${nf(o.mt.v,1)} g)`
+};
+
+/* Siebanalyse */
+function sieveSvg(cx,base,lbl,fill,fine){return `<path d="M${cx-90} ${base-30}V${base}A90 16 0 0 0 ${cx+90} ${base}V${base-30}" fill="url(#gSt)" ${STK}/>`+E(cx,base-30,90,16,fill?(fine?'url(#pS)':'url(#pK)'):'#c9ced3',STK)+`<rect x="${cx-30}" y="${base-7}" width="60" height="18" rx="3" fill="#fff" stroke="#59606a"/><text x="${cx}" y="${base+7}" class="sl2" text-anchor="middle" style="font-size:12px">${lbl}</text>`;}
+const sLbl=v=>v==='S'?'Schale':sv(v)+' mm';
+ST.sa={n:'Siebanalyse',k:'Gesteinskörnung · DIN EN 933-1',eq:['teiler','sieb','waage','ofen'],quiet:1,
+ acts(s){if(s.ph==='stack')return s.chips.map(v=>['c:'+v,sLbl(v)]);return[['split','Riffelteiler: teilen'],['redo','Neue Probe'],['dry','Trocknen'],['weigh','Probe wiegen'],['stack','Siebturm aufbauen'],['sieve','Sieben (10 min)'],['ws','Rückstand wiegen']];},
+ init(sp){const L=SL[sp.gk],n=L.s.length;return{gk:sp.gk,M0:sp.M0,mass:sp.M0,splits:0,ph:'split',stack:[],order:['S',...L.s.map(String)],chips:shuf(['S',...L.s.map(String)]),Rm:[],Rs:{},wi:0,wseq:[...Array(n).keys()].reverse().concat([n]),pl:[],disp:null,dt:0};},
+ next(s){return{split:`Mit dem Riffelteiler auf die Mindestmenge einengen (Größtkorn ${s.gk} mm – Tabelle im Handbuch), dann trocknen.`,drying:'Die Probe trocknet.',dried:'Die trockene Messprobe wiegen.',weighed:'Den Siebturm aufbauen.',stack:'Von unten nach oben: Auffangschale, dann die Siebe von fein nach grob.',stacked:'Die Siebmaschine starten.',sieving:'Die Maschine siebt.',sieved:'Die Rückstände einzeln wiegen, von oben nach unten.',done:'Durchgänge, k-Wert und Bereich ins Protokoll eintragen.'}[s.ph];},
+ act(s,a){const ph=s.ph,L=SL[s.gk],n=L.s.length;
+  if(a.startsWith('c:')){if(ph!=='stack')return;const v=a.slice(2);if(v===s.order[s.stack.length]){s.stack.push(v);s.chips=s.chips.filter(x=>x!==v);sfx('clank');if(!s.chips.length){s.ph='stacked';s.pl.push('Siebturm aufgebaut');say('Siebturm steht und ist eingespannt.','ok');}}else err('Falsche Reihenfolge: Unten liegt die Auffangschale, darüber die Siebe von fein nach grob – das gröbste Sieb ganz oben.');return;}
+  if(a==='split'){if(ph!=='split')return err('Die Messprobe ist schon eingeengt.');s.mass=s.mass/2*rnd(.99,1.01);s.splits++;s.an.split=.7;sfx('shovel');say(`Geteilt: ${nf(s.mass,2)} kg bleiben, die andere Hälfte geht zurück.`);return;}
+  if(a==='redo'){if(ph!=='split')return err('Jetzt nicht mehr – die Messprobe ist schon in Arbeit.');s.mass=s.M0;s.splits=0;say('Neue Probe aus dem Sack genommen.');return;}
+  if(a==='dry'){if(ph!=='split')return err(ph==='drying'||ph==='dried'?'Die Probe ist schon getrocknet.':'Das ist jetzt nicht dran.');const mn=MINM[s.gk];
+   if(s.mass<mn)return err(`Zu wenig Material: Für Größtkorn ${s.gk} mm braucht die Messprobe mindestens ${sv(mn)} kg. Nimm eine neue Probe.`);
+   if(s.mass>mn*2.3)return err('Die Probe ist unnötig groß – die Siebe würden überladen. Weiter teilen.');
+   s.ph='drying';s.busy=1;s.dt=0;s.M=r1(s.mass*1000*rnd(.955,.975));const D=s.sp.D,M=s.M;
+   for(let i=0;i<n;i++)s.Rm[i]=r1(M*((i<n-1?D[i+1]:100)-D[i])/100+rnd(-.2,.2));s.Rm[n]=r1(Math.max(1,M*D[0]/100-M*rnd(.001,.003)));
+   s.pl.push(`Eingeengt auf ${nf(s.mass,2)} kg`);sfx('clank');return;}
+  if(a==='weigh'){if(ph!=='dried')return err(ph==='split'?'Erst trocknen – feuchte Körner kleben zusammen und die Masse stimmt nicht.':'Das ist jetzt nicht dran.');s.ph='weighed';s.disp=s.M;sfx('beep');s.pl.push(`Messprobe trocken: ${nf(s.M,1)} g`);return;}
+  if(a==='stack'){if(ph!=='weighed')return err(ph==='dried'?'Erst die trockene Probe wiegen.':'Das ist jetzt nicht dran.');s.ph='stack';s.disp=null;say('Tippe die Teile von unten nach oben an.');return;}
+  if(a==='sieve'){if(ph!=='stacked')return err(ph==='stack'?'Der Siebturm ist noch nicht fertig.':'Das ist jetzt nicht dran.');s.ph='sieving';s.busy=1;s.dt=0;hum(true,38);return;}
+  if(a==='ws'){if(ph!=='sieved')return err(ph==='done'?'Alle Rückstände sind gewogen.':'Das ist jetzt nicht dran.');const ix=s.wseq[s.wi];s.wi++;s.cur=ix;s.disp=s.Rm[ix];s.Rs[ix]=s.Rm[ix];sfx('beep');if(s.wi>=s.wseq.length){s.ph='done';s.done=1;s.pl.push('Alle Rückstände gewogen');say('Alle Rückstände gewogen. Jetzt auswerten.','ok');}return;}
+ },
+ tick(s,dt){if(s.ph==='drying'){s.dt+=dt;if(s.dt>1.6){s.ph='dried';s.busy=0;s._ui=1;sfx('ding');say('Bei 110 °C bis zur Massekonstanz getrocknet.');}return true;}if(s.ph==='sieving'){s.dt+=dt;if(s.dt>3){s.ph='sieved';s.busy=0;s._ui=1;hum(false);sfx('ding');s.pl.push('10 min gesiebt');say('10 Minuten gesiebt.');}return true;}},
+ draw(s){const L=SL[s.gk],ph=s.ph;let g='';
+  if(ph==='split'||ph==='drying'){
+   g+=`<path d="M70 428c-10-60 0-120 30-140h70c30 20 40 80 30 140z" fill="#cdb58a" ${STK}/><path d="M100 288l-8-20h86l-8 20" fill="#b89d6c" ${STK}/>`+T(135,370,`Probe 0/${s.gk}`,'sl2');
+   g+=`<path d="M360 250H560L530 320H390Z" fill="#cfd4d8" ${STK}/>`;for(let i=0;i<10;i++)g+=Rc(392+i*14,320,10,44,i%2?'#8e959c':'#6b737b');
+   g+=`<path d="M330 428h110l-10-44H340zM470 428h110l-10-44H480z" fill="#b9bfc5" ${STK}/>`+E(385,388,42,6,'url(#pK)')+E(525,388,42,6,'url(#pK)');
+   if(s.an.split)g+=bubbles(460,330,60,20,12).replace(/#e9ecee/g,'#9f9482');
+   g+=T(460,236,'Riffelteiler')+`<text x="460" y="120" class="big" text-anchor="middle">Probe: ${nf(s.mass,2)} kg</text>`+T(460,150,s.splits?`${s.splits}× geteilt`:'ungeteilt','sl');
+   g+=ovenSvg(830,432,ph==='drying'?'on':'closed');return g;}
+  if(ph==='dried'||ph==='weighed'){g+=scaleSvg(480,425,ph==='weighed'?s.M:null,'g',1)+`<path d="M420 409h120l-8-30H428z" fill="#b9bfc5" ${STK}/>`+E(480,382,50,7,'url(#pK)')+T(480,478,'Waage','cl')+ovenSvg(830,432,'closed');return g;}
+  const base=380,shk=ph==='sieving';let st='';
+  const shown=ph==='stack'||ph==='stacked'||ph==='sieving'?s.stack:s.order.filter((v,i)=>!s.wseq.slice(0,s.wi).includes(v==='S'?L.s.length:i-1));
+  shown.forEach((v,j)=>{const y=base-j*30;st+=v==='S'?`<path d="M410 ${y-24}V${y}A90 16 0 0 0 590 ${y}V${y-24}" fill="#9aa1a8" ${STK}/>`+E(500,y-24,90,16,'#7d848b',STK)+`<text x="500" y="${y+9}" class="sw" text-anchor="middle">Auffangschale</text>`:sieveSvg(500,y,sLbl(+v),ph==='sieved'||ph==='done'||(ph==='sieving'&&s.dt>.5),+v<2);});
+  if(ph==='stacked'||ph==='sieving')st+=E(500,base-shown.length*30,92,17,'#4b525a',STK)+Rc(404,base-shown.length*30-6,8,shown.length*30+6,'#3b4046')+Rc(588,base-shown.length*30-6,8,shown.length*30+6,'#3b4046');
+  g+=Rc(390,388,220,44,'#3b4046','rx="5"')+T(500,416,'Siebmaschine','sw')+`<g${shk?' class="shk"':''}>${st}</g>`;
+  if(ph==='sieving')g+=T(500,60,`Sieben … ${Math.min(10,Math.floor(s.dt/3*10))} min`,'big');
+  if(ph==='sieved'||ph==='done'){g+=scaleSvg(830,425,s.disp,'g',1)+T(830,478,'Waage (tariert)','cl');if(s.cur!=null)g+=s.cur===L.s.length?E(830,400,80,14,'#7d848b',STK)+E(830,396,60,9,'url(#pS)'):sieveSvg(830,409,sLbl(L.s[s.cur]),1,L.s[s.cur]<2);}
+  if(ph==='stack')g+=T(500,60,'Siebturm von unten nach oben aufbauen','big');
+  return g;},
+ info:s=>`Korngemisch 0/${s.gk} · Sieblinien A${s.gk}, B${s.gk}, C${s.gk}${s.M?` · Messprobe trocken <b>${nf(s.M,1)} g</b>`:''}`,
+ fields(s){const L=SL[s.gk];return L.s.map((v,i)=>({id:'D'+i,l:sv(v)+' mm',u:'%',d:1,tab:1,i})).concat([{id:'k',l:'k-Wert',u:'',d:2},{id:'ber',l:'Sieblinie liegt',sel:ZONES}]);},
+ solve(s){const L=SL[s.gk],n=L.s.length,M=s.M;let cum=s.Rm[n];const Dc=[];for(let i=0;i<n;i++){Dc[i]=cum/M*100;cum+=s.Rm[i];}
+  const o={};Dc.forEach((d,i)=>o['D'+i]={v:d,t:1,w:''});o.k={v:Dc.reduce((a,d)=>a+(100-d),0)/100,t:.05,w:'k = Summe aller Rückstände in % (100 − Durchgang) geteilt durch 100.'};o.ber={o:zoneOf(s.gk,s.sp.D),w:'Vergleiche deine Durchgänge mit den Linien A, B und C im Diagramm.'};return o;},
+ sum:(s,o)=>`k-Wert ${nf(o.k.v,2)} · Sieblinie ${ZONES[o.ber.o]}`
+};
+const SORDER=['ab','rd','lp','wh','dp','dw','sa'];
+
+/* ---------- Geräte-Bilder ---------- */
+const ic=b=>`<svg viewBox="0 0 96 72" aria-hidden="true">${b}</svg>`,SK='stroke="#59606a" stroke-width="2"';
+const EQI={
+ tisch:ic(`<rect x="6" y="50" width="84" height="12" rx="2" fill="#cfd4d8" ${SK}/><path d="M34 50l6-36h16l6 36z" fill="#b9bfc5" ${SK}/>`),
+ thermo:ic(`<rect x="28" y="6" width="40" height="24" rx="5" fill="#2d3237"/><rect x="33" y="11" width="30" height="12" rx="2" fill="#ffd27a"/><path d="M48 30v36" stroke="#59606a" stroke-width="5" stroke-linecap="round"/>`),
+ waage:ic(`<rect x="10" y="40" width="76" height="22" rx="5" fill="#3a4047"/><rect x="16" y="32" width="64" height="9" rx="2" fill="#dfe3e6" ${SK}/><rect x="32" y="46" width="32" height="11" rx="2" fill="#ffd27a"/>`),
+ ofen:ic(`<rect x="20" y="4" width="56" height="64" rx="4" fill="#d6d9dc" ${SK}/><rect x="28" y="20" width="40" height="38" rx="3" fill="#ffae5a"/><rect x="26" y="8" width="20" height="7" fill="#2d3237"/>`),
+ ruettel:ic(`<rect x="8" y="34" width="80" height="8" rx="2" fill="#dfe3e6" ${SK}/><rect x="16" y="42" width="64" height="20" rx="3" fill="#4b525a"/><circle cx="70" cy="52" r="4" fill="#ff7a1a"/><path d="M28 24q4-6 8 0t8 0t8 0t8 0t8 0" stroke="#59606a" stroke-width="2" fill="none"/>`),
+ topf:ic(`<path d="M24 18v40a24 7 0 0 0 48 0V18" fill="#c9ced3" ${SK}/><ellipse cx="48" cy="18" rx="24" ry="7" fill="#8b8780" ${SK}/>`),
+ lp:ic(`<path d="M20 40v16a28 7 0 0 0 56 0V40" fill="#c9ced3" ${SK}/><path d="M20 40c0-22 56-22 56 0z" fill="#dfe3e6" ${SK}/><circle cx="48" cy="20" r="11" fill="#fff" stroke="#3b4046" stroke-width="2"/><path d="M48 20l6-5" stroke="#c4500f" stroke-width="2"/>`),
+ formen:ic(`<rect x="22" y="22" width="40" height="40" fill="#c9ced3" ${SK}/><path d="M22 22l10-8h40l-10 8zM62 62l10-8V14l-10 8z" fill="#9aa1a8" ${SK}/>`),
+ presse:ic(`<rect x="14" y="4" width="68" height="10" rx="2" fill="#4b525a"/><rect x="18" y="14" width="8" height="46" fill="#b9bfc5"/><rect x="70" y="14" width="8" height="46" fill="#b9bfc5"/><rect x="10" y="58" width="76" height="10" rx="2" fill="#3b4046"/><rect x="38" y="36" width="20" height="20" fill="#8b8780"/><rect x="34" y="28" width="28" height="7" fill="#6b737b"/>`),
+ teiler:ic(`<path d="M16 10h64l-10 22H26z" fill="#cfd4d8" ${SK}/><path d="M30 32v14M38 32v14M46 32v14M54 32v14M62 32v14" stroke="#6b737b" stroke-width="5"/><path d="M8 66h30l-3-14H11zM58 66h30l-3-14H61z" fill="#b9bfc5" ${SK}/>`),
+ sieb:ic(`${[0,1,2,3].map(i=>`<path d="M22 ${52-i*12}v10a26 6 0 0 0 52 0v-10" fill="#c9ced3" ${SK}/>`).join('')}<ellipse cx="48" cy="16" rx="26" ry="6" fill="#9f9482" ${SK}/><rect x="18" y="62" width="60" height="8" rx="2" fill="#3b4046"/>`)
+};
+const ICK={ab:'tisch',rd:'topf',lp:'lp',wh:'formen',dp:'presse',dw:'ofen',sa:'sieb'};
+
+/* ---------- Ablauf-Steuerung ---------- */
+let R={sid:null,st:null,prac:false},view='lab';
+const PRXP=5;
+function err(m,go){sfx('err');say(m,'w');if(R.st)R.st.errs++;if(S.cur&&!R.prac){S.cur.errs++;save();}if(!go&&R.st)renderUI();}
+function act(a){
+ audioInit();const s=R.st,D=R.sid&&ST[R.sid];if(!s||s.locked)return;
+ if(s.busy){say('Moment – das läuft noch.');return;}
+ if(D.pre&&D.pre(s,a))return after();
+ if(s.vib&&a!=='vib')return err('Erst den Rütteltisch ausschalten.');
+ if(D.act){D.act(s,a);return after();}
+ const q=D.seq;
+ if(s.i>=q.length){say('Der Versuch ist fertig. Trag die Werte ins Protokoll ein.');return;}
+ let e=q[s.i];
+ if(e.rep){
+  if(a===e.a||(e.free||[]).includes(a)){if(a!==e.a&&!s.n)return err('Erst pumpen, dann fein nachstellen.');s.n++;D.fx(s,a,e);return after();}
+  const nx=q[s.i+1];
+  if(nx&&a===nx.a&&s.n>0){const m=nx.ok&&nx.ok(s);if(m)return err(m);s.i++;s.n=0;e=nx;}
+ }
+ const hit=a===e.a||(e.alt&&e.alt.includes(a))||(e.bad&&e.bad[a]);
+ if(hit){
+  if(e.bad&&e.bad[a])err(e.bad[a],1);
+  if(e.hold){if(!s.vib){s.vib=1;s.vt=0;hum(true);sfx('click');return after();}s.vib=0;hum(false);D.fx(s,'vibOff',e);s.i++;s.n=0;return after();}
+  if(e.ok){const m=e.ok(s);if(m)return err(m);}
+  s.n++;D.fx(s,a,e);if(s.n>=(e.k||1)){s.i++;s.n=0;}return after();
+ }
+ const pv=q[s.i-1];
+ if(pv&&pv.a===a&&pv.ov&&s.n===0){s.dev[a]=(s.dev[a]||0)+1;err(pv.ov,1);D.fx(s,a,pv);return after();}
+ err(q.slice(0,s.i).some(x=>x.a===a)&&!q.slice(s.i).some(x=>x.a===a)?'Das hast du schon erledigt.':'Das ist jetzt nicht dran. Überleg, welcher Handgriff als Nächstes kommt.');
+}
+function after(){const s=R.st,D=ST[R.sid];if(!s)return;if(D.seq&&!s.done&&s.i>=D.seq.length)s.done=1;
+ if(s.done&&!s.dsaid){s.dsaid=1;if(!D.quiet){sfx('ok');say('Versuch abgeschlossen. Jetzt das Protokoll ausfüllen.','ok');}}
+ renderUI();}
+function startStation(sid,sp,prac,wh){
+ hum(false);const D=ST[sid];
+ const s=Object.assign({i:0,n:0,errs:0,inp:{},done:0,busy:0,an:{},dev:{},chk:0,vt:0,vib:0,fb:null,fbm:null,hint:null},D.init(sp,wh));
+ s.sp=sp;R={sid,st:s,prac:!!prac};
+ if(view!=='lab')setView('lab');else{renderStations();renderUI();}
+}
+function pracSample(sid){
+ if(sid==='ab'){const ko=pick(['F2','F3','F4','F5']),k=KO.findIndex(x=>x[0]===ko),kk=Math.random()<.35?clamp(k+pick([-1,1]),0,5):k;return{ko,fk:pick(['C20/25','C25/30','C30/37']),gk:16,a:r10(rnd(Math.max(KO[kk][1]+5,300),Math.min(KO[kk][2]-5,660))),seg:Math.random()<.15?1:0};}
+ if(sid==='rd'){const airT=Math.round(rnd(-7,30)),T=r1(pick([rnd(6,27),rnd(11,24),rnd(2,4.8),rnd(30.4,33),rnd(6,9.6)]));return{airT,T,rho:Math.round(rnd(2300,2420))};}
+ if(sid==='lp'){const gk=pick([8,16,32]),Le=LPMIN[gk]-.5;let L=r1(LPMIN[gk]+rnd(-1.8,1.4));if(Math.abs(L-Le)<.15)L=r1(L+.4);return{gk,L};}
+ if(sid==='wh'||sid==='dp'){const fk=pick(['C20/25','C25/30','C30/37','C35/45']),base=fckc(fk)+rnd(-3,8);return{fk,lag:sid==='dp'?pick(['W','D']):null,fc:[0,1,2].map(()=>r1(base+rnd(-3,3)))};}
+ if(sid==='dw')return{w:r1(rnd(2.5,8.5))};
+ if(sid==='sa'){const gk=pick([8,16,32]),L=SL[gk],z=pick([0,1,1,2,2,3]),t=rnd(.25,.75),n=L.s.length;
+  const D=L.s.map((_,i)=>{if(i===n-1)return 100-pick([0,1,2,3]);const a=L.A[i],b=L.B[i],c=L.C[i];return Math.max(0,Math.round(z===0?a*(1-.35*t)-1:z===1?a+t*(b-a):z===2?b+t*(c-b):c+(100-c)*(.15+.4*t)));});
+  return{gk,D,M0:{8:5.3,16:22.6,32:46}[gk]};}
+}
+function practice(sid){
+ const j=cj();if(j){say(`Im Auftrag ist gerade „${ST[j.st[S.cur.k]].n}“ dran. Zum freien Üben den Auftrag erst abschließen oder abbrechen.`,'w');sfx('err');return;}
+ const miss=ST[sid].eq.filter(k=>!has(k));
+ if(miss.length){openModal(`<h2>Gerät fehlt</h2><p>Für ${ST[sid].n} brauchst du noch: <b>${miss.map(k=>EQ[k].n).join(', ')}</b>.</p><div class="mact"><button class="pri" data-go="shop" data-close>Zum Laborbedarf</button><button class="sec" data-close>Schließen</button></div>`);return;}
+ const sp=pracSample(sid);startStation(sid,sp,1,sid==='dp'?{lag:sp.lag,q:1,nest:0}:null);say(`Freies Üben: ${ST[sid].n}`);
+}
+function startJobStation(){const j=cj();if(!j)return;const sid=j.st[S.cur.k],sp=Object.assign({},j.sp),wh=sid==='dp'?(S.cur.res.wh&&S.cur.res.wh.data)||{lag:sp.lag,q:1,nest:0}:null;startStation(sid,sp,0,wh);}
+function clickStation(k){const j=cj();if(j){const c=j.st[S.cur.k];if(k===c){if(R.sid!==k)startJobStation();}else{say(`Im Auftrag ist jetzt „${ST[c].n}“ dran.`,'w');sfx('err');}return;}practice(k);}
+
+/* ---------- Animationsschleife ---------- */
+let last=0;
+function loop(t){const dt=Math.min(.05,last?(t-last)/1000:0);last=t;const s=R.st,D=R.sid&&ST[R.sid];
+ if(s&&D&&view==='lab'){let ch=0;if(s.vib){s.vt+=dt;ch=1;}if(D.tick&&D.tick(s,dt))ch=1;for(const k in s.an){s.an[k]-=dt;ch=1;if(s.an[k]<=0)delete s.an[k];}if(ch)drawScene();if(s._ui){s._ui=0;renderHead();renderActs();renderSide();}}
+ requestAnimationFrame(loop);}
+
+/* ---------- Oberfläche: Labor ---------- */
+function drawScene(){const s=R.st;$('#scene').innerHTML=DEFS+BG+(s?ST[R.sid].draw(s):bucketSvg(140,428,0,'')+`<rect x="300" y="300" width="300" height="100" rx="4" fill="#cfd4d8" ${STK}/><path d="M410 380l14-70h52l14 70z" fill="url(#gSt)" fill-opacity=".6" ${STK}/>`+scaleSvg(700,425,null)+ovenSvg(880,432,'closed'));}
+function renderHead(){const s=R.st,D=R.sid&&ST[R.sid],st=$('#sstep');$('#ov').hidden=!!s;
+ $('#stitle').textContent=D?D.n:'Prüflabor';$('#ssub').textContent=D?D.k:'';
+ if(!s){st.hidden=true;return;}st.hidden=false;st.textContent=D.seq?(s.done?'Versuch fertig':`Schritt ${Math.min(s.i+1,D.seq.length)} von ${D.seq.length}`):(s.done?'Auswertung möglich':'Versuch läuft');}
+function renderActs(){const el=$('#acts'),s=R.st,D=R.sid&&ST[R.sid];
+ if(!s){el.innerHTML='<p class="agl">Wähle links eine Prüfstation oder nimm einen Auftrag an.</p>';return;}
+ const list=typeof D.acts==='function'?D.acts(s):D.acts,e=D.seq&&D.seq[s.i];let h='';
+ if(R.sid==='dp')h+=`<p class="agl">Belastungsgeschwindigkeit in MPa/s</p><div class="seg" role="group" aria-label="Belastungsgeschwindigkeit">${RATES.map(r=>`<button class="ab${s.rate===r?' on':''}" data-a="r:${r}" aria-pressed="${s.rate===r}"${s.busy?' disabled':''}>${nf(r,1)}</button>`).join('')}</div><p class="agl">Handgriffe</p>`;
+ if(R.sid==='sa'&&s.ph==='stack')h+=`<p class="agl">Siebturm von unten nach oben: Tippe das nächste Teil an.</p>`;
+ h+=list.map(([id,l])=>{const c=e&&e.a===id&&e.k>1&&s.n>0?` ${s.n}/${e.k}`:'';return `<button class="ab${id==='vib'&&s.vib?' hot':''}" data-a="${id}"${s.busy||s.locked?' disabled':''}>${id==='vib'?(s.vib?'Rütteln aus':'Rütteln an'):esc(l)}${c}</button>`;}).join('');
+ el.innerHTML=h;}
+function renderStations(){const j=cj(),c=j?j.st[S.cur.k]:null;
+ $('#stList').innerHTML=SORDER.map(k=>{const D=ST[k],miss=D.eq.filter(e=>!has(e)),on=R.sid===k,jb=c===k;
+  return `<button class="si${on?' on':''}${jb?' jb':''}${miss.length?' lk':''}" data-st="${k}">${EQI[ICK[k]]}<span><b>${D.n}</b><small>${jb?'jetzt im Auftrag':miss.length?'Gerät fehlt':j?'nach dem Auftrag':'frei üben'}</small></span></button>`;}).join('');}
+function renderSide(){
+ const c=S.cur,j=cj(),s=R.st,D=R.sid&&ST[R.sid];let h='';
+ if(j)h+=`<p class="cust">${esc(j.cust)} · ${esc(j.place)}</p><h2>${esc(j.title)}</h2><p>${esc(j.text)}</p><div class="chips">${j.spec.map(x=>`<span>${esc(x)}</span>`).join('')}</div><ul class="jst" aria-label="Prüfungen">${j.st.map((k,i)=>`<li class="${i<c.k?'d':i===c.k?'n':''}">${ST[k].n}</li>`).join('')}</ul><button class="sec" id="abort">Auftrag abbrechen</button>`;
+ else if(s&&R.prac)h+=`<p class="cust">Freies Üben · kein Lohn</p><h2>${D.n}</h2><p>Die Probe hat zufällige Werte. Stimmt das Protokoll, gibt es ${PRXP} EP.</p><button class="sec" data-pr="${R.sid}">Neue Probe</button>`;
+ else h+=`<p class="cust">Kein Auftrag</p><h2>Prüflabor</h2><p>Nimm im Auftragsbuch einen Auftrag an oder wähle links eine Station zum freien Üben.</p><button class="pri" data-go="jobs">Zum Auftragsbuch</button>`;
+ $('#jobBox').innerHTML=h;
+ if(!s){$('#flow').innerHTML='';$('#proto').innerHTML='';return;}
+ const steps=D.seq?D.seq.slice(0,s.i).map(e=>e.t):s.pl,e=D.seq&&D.seq[s.i];
+ const cnt=e&&s.n>0&&e.k>1?`<li class="c">${esc(e.t)}: ${s.n} von ${e.k}</li>`:'';
+ $('#flow').innerHTML=`<div class="box"><h3>Ablauf</h3>${steps.length||cnt?`<ul class="steps">${steps.map(t=>`<li>${esc(t)}</li>`).join('')}${cnt}</ul>`:'<p class="small">Noch nichts erledigt. Tippe unter dem Laborplatz den ersten Handgriff an.</p>'}${s.hint?`<p class="hint">${esc(s.hint)}</p>`:''}${s.done&&(D.seq||s.ph==='done')?'':`<button class="sec" id="tip">Nächster Schritt?</button>${S.cur&&!R.prac?' <span class="small">kostet einen Stern</span>':''}`}</div>`;
+ renderProto();}
+function fieldsOf(){const D=ST[R.sid],s=R.st,j=cj();let f=D.fields(s);if(j&&j.ex&&!R.prac&&j.st[S.cur.k]===R.sid)f=f.concat(j.ex);return f;}
+function renderProto(){
+ const s=R.st,D=ST[R.sid],fl=fieldsOf(),fb=s.fb||{},fbm=s.fbm||{};
+ const ae=document.activeElement,fid=ae&&ae.dataset&&ae.dataset.f,sel=fid&&ae.selectionStart;
+ let h=`<div class="box"><h3>Prüfprotokoll</h3><p class="pinfo">${D.info(s)}</p>`;
+ if(D.ro)h+=D.ro(s).map(([a,b])=>`<div class="ro"><span>${a}</span><b>${b}</b></div>`).join('');
+ const tab=fl.filter(f=>f.tab);
+ if(tab.length){const n=SL[s.gk].s.length;h+=`<table class="st"><thead><tr><th>Sieb</th><th>Rückstand</th><th>Durchgang %</th></tr></thead><tbody>${tab.slice().reverse().map(f=>`<tr class="${fb[f.id]||''}"><td>${f.l}</td><td class="r">${s.Rs[f.i]!=null?nf(s.Rs[f.i],1)+' g':'–'}</td><td><input inputmode="decimal" autocomplete="off" data-f="${f.id}" value="${esc(s.inp[f.id]||'')}" aria-label="Durchgang ${f.l}"></td></tr>`).join('')}<tr><td>Schale</td><td class="r">${s.Rs[n]!=null?nf(s.Rs[n],1)+' g':'–'}</td><td></td></tr></tbody></table><svg id="slc" viewBox="0 0 340 238" role="img" aria-label="Sieblinie mit den Regelsieblinien"></svg>${fbm._tab?`<p class="small" style="color:var(--bad);font-weight:600">${esc(fbm._tab)}</p>`:''}`;}
+ h+=fl.filter(f=>!f.tab).map(f=>{const st=fb[f.id]||'',m=fbm[f.id];
+  if(f.sel)return `<div class="pf s ${st}"><label for="i-${f.id}">${f.l}</label><select id="i-${f.id}" data-f="${f.id}"><option value="">bitte wählen</option>${f.sel.map((o,i)=>`<option value="${i}"${String(s.inp[f.id])===String(i)?' selected':''}>${esc(o)}</option>`).join('')}</select>${m?`<span class="fw">${esc(m)}</span>`:''}</div>`;
+  return `<div class="pf ${st}"><label for="i-${f.id}">${f.l}</label><input id="i-${f.id}" inputmode="decimal" autocomplete="off" data-f="${f.id}" value="${esc(s.inp[f.id]||'')}"><span class="u">${f.u||''}</span>${m?`<span class="fw">${esc(m)}</span>`:''}</div>`;}).join('');
+ h+=`<button class="pri" id="chk"${s.done&&!s.locked?'':' disabled'}>${s.locked?'Übung abgeschlossen':s.done?'Protokoll prüfen':'Erst den Versuch durchführen'}</button></div>`;
+ $('#proto').innerHTML=h;if(tab.length)drawSL();
+ if(fid){const n=document.querySelector(`[data-f="${fid}"]`);if(n){n.focus();try{n.setSelectionRange(sel,sel);}catch(e){}}}}
+function drawSL(){const s=R.st,el=$('#slc');if(!el||!s)return;const L=SL[s.gk],n=L.s.length,X0=34,X1=300,Y0=200,Y1=26,xs=i=>X0+(X1-X0)*i/(n-1),ys=v=>Y0-(Y0-Y1)*v/100;
+ const pts=a=>a.map((v,i)=>`${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ');let g='';
+ for(let v=0;v<=100;v+=20)g+=`<path d="M${X0} ${ys(v)}H${X1}" stroke="var(--line)"/><text x="${X0-6}" y="${ys(v)+4}" font-size="11" text-anchor="end" fill="var(--mut)">${v}</text>`;
+ L.s.forEach((v,i)=>g+=`<text x="${xs(i).toFixed(1)}" y="${Y0+16}" font-size="11" text-anchor="middle" fill="var(--mut)">${sv(v)}</text>`);
+ g+=`<polygon points="${pts(L.A)} ${L.B.map((v,i)=>`${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).reverse().join(' ')}" fill="var(--ok)" opacity=".13"/>`;
+ for(const k of['A','B','C'])g+=`<polyline points="${pts(L[k])}" fill="none" stroke="var(--mut)" stroke-width="1.5"${k==='B'?'':' stroke-dasharray="5 4"'}/><text x="${(xs(n-2)+8).toFixed(1)}" y="${(ys(L[k][n-2])+(k==='A'?12:-4)).toFixed(1)}" font-size="12" font-weight="700" fill="var(--mut)">${k}</text>`;
+ const u=L.s.map((v,i)=>pnum(s.inp['D'+i])),pp=u.map((v,i)=>isNaN(v)?null:[xs(i),ys(clamp(v,0,100))]).filter(Boolean);
+ if(pp.length>1)g+=`<polyline points="${pp.map(p=>p.map(x=>x.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ g+=pp.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--acc)"/>`).join('')+`<text x="${X1}" y="${Y0+32}" font-size="11" text-anchor="end" fill="var(--mut)">Sieb in mm · deine Werte in Orange</text><text x="4" y="11" font-size="11" fill="var(--mut)">Durchgang in %</text>`;
+ el.innerHTML=g;}
+function renderUI(){renderHead();drawScene();renderActs();renderSide();}
+function tip(){const s=R.st,D=ST[R.sid];if(!s)return;const h=D.seq?(D.seq[s.i]||{}).h:D.next(s);if(!h)return;s.hint=h;if(S.cur&&!R.prac){S.cur.hints++;save();}sfx('click');renderSide();}
+
+/* ---------- Protokoll prüfen ---------- */
+function checkProto(){const s=R.st,D=ST[R.sid];if(!s||!s.done||s.locked)return;audioInit();
+ const sol=D.solve(s),fl=fieldsOf(),j=cj();
+ if(j&&j.ex&&!R.prac&&j.st[S.cur.k]===R.sid)for(const x of j.ex)sol[x.id]=x.f(sol.w.v);
+ const fb={},fbm={};let bad=0;s.chk++;
+ for(const f of fl){const x=sol[f.id];if(!x)continue;const raw=s.inp[f.id];let ok;
+  if(x.ok)ok=x.ok(raw);else if(f.sel)ok=raw!==undefined&&raw!==''&&+raw===x.o;else{const v=pnum(raw,f.big);ok=!isNaN(v)&&x.v!=null&&!isNaN(x.v)&&Math.abs(v-x.v)<=x.t+1e-9;}
+  fb[f.id]=ok?'good':'bad';
+  if(!ok){bad++;if(!f.tab){let m=x.w||'';if(s.chk>=2)m+=(m?' ':'')+'Richtig: '+(f.sel?f.sel[x.o]:(x.v==null||isNaN(x.v)?'–':nf(x.v,f.d==null?1:f.d)+(f.u?' '+f.u:'')))+'.';fbm[f.id]=m;}}}
+ const tb=fl.filter(f=>f.tab&&fb[f.id]==='bad');
+ if(tb.length)fbm._tab=`${tb.length===1?'Ein Durchgang stimmt':tb.length+' Durchgänge stimmen'} noch nicht. Durchgang = Rückstände aller feineren Siebe plus Schale, geteilt durch die Probenmasse, mal 100.`+(s.chk>=2?' Richtig: '+tb.map(f=>`${f.l}: ${nf(sol[f.id].v,1)} %`).join(' · '):'');
+ s.fb=fb;s.fbm=fbm;
+ if(bad){if(S.cur&&!R.prac){S.cur.fails++;save();}sfx('err');say(`${bad===1?'Ein Eintrag stimmt':bad+' Einträge stimmen'} noch nicht.${s.chk>=2?' Jetzt siehst du die richtigen Werte.':''}`,'w');renderSide();return;}
+ sfx('ok');finishStation(sol);}
+function finishStation(sol){const D=ST[R.sid],s=R.st;
+ if(R.prac){s.locked=1;S.xp+=PRXP;save();sfx('win');renderUI();openModal(`<h2>Übung bestanden</h2><p>${esc(D.sum(s,sol))}</p><p>${s.errs?`${s.errs} ${s.errs===1?'Fehler':'Fehler'} im Ablauf.`:'Ablauf ohne Fehler.'} +${PRXP} EP</p><div class="mact"><button class="pri" data-pr="${R.sid}">Neue Probe</button><button class="sec" data-close>Schließen</button></div>`);return;}
+ const c=S.cur,j=cj(),sm=D.sum(s,sol);c.res[R.sid]={sum:sm,data:D.out?D.out(s):null};c.k++;save();
+ if(c.k<j.st.length){const nx=ST[j.st[c.k]].n;say(`${D.n} erledigt. Weiter mit: ${nx}.`,'ok');startJobStation();renderStations();
+  openModal(`<h2>${esc(D.n)} erledigt</h2><p>${esc(sm)}</p><p>Als Nächstes: <b>${esc(nx)}</b>.</p><div class="mact"><button class="pri" data-close>Weiter</button></div>`);}
+ else openReport();}
+function openReport(){const c=S.cur,j=cj(),b=j.bonus;if(!c.ord){c.ord=shuf([0,1,2]);save();}
+ openModal(`<h2>Prüfbericht</h2><p class="cust">${esc(j.cust)} · ${esc(j.title)}</p><ul class="chk">${j.st.map(k=>`<li>${esc(c.res[k].sum)}</li>`).join('')}</ul><p class="small">Fehler im Ablauf: ${c.errs} · Tipps: ${c.hints} · Korrekturen im Protokoll: ${c.fails}</p><h3>Fachfrage für den Bonusstern</h3><p>${esc(b.q)}</p>${c.ord.map(i=>`<label class="opt"><input type="radio" name="bq" value="${i}"><span>${esc(b.o[i])}</span></label>`).join('')}<p id="bqm" class="small"></p><div class="mact"><button class="pri" id="submit">Prüfbericht abgeben</button></div>`);}
+function submitReport(){const sel=document.querySelector('input[name=bq]:checked');if(!sel){$('#bqm').textContent='Wähle eine Antwort aus.';return;}
+ const c=S.cur,j=cj(),bok=+sel.value===0,clean=!c.errs&&!c.hints&&!c.fails,stars=1+(clean?1:0)+(bok?1:0),rep=!!S.done[j.id];
+ const pay=Math.round((rep?j.pay/2:j.pay)*(1+.15*(stars-1))),xp=Math.round(rep?j.xp/2:j.xp),L0=lvl();
+ S.money+=pay;S.xp+=xp;S.done[j.id]=Math.max(S.done[j.id]||0,stars);S.cur=null;save();sfx('cash');setTimeout(()=>sfx('win'),250);
+ R={sid:null,st:null,prac:false};hum(false);const L1=lvl();
+ openModal(`<h2>Bericht angenommen</h2><p class="bigstars" aria-label="${stars} von 3 Sternen">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</p><ul class="chk"><li>Prüfbericht vollständig und richtig</li><li class="${clean?'':'x'}">${clean?'Ohne Fehler, Tipp und Korrektur gearbeitet':`Fehler, Tipps oder Korrekturen (${c.errs} / ${c.hints} / ${c.fails})`}</li><li class="${bok?'':'x'}">Fachfrage ${bok?'richtig':'falsch'} – ${esc(j.bonus.e)}</li></ul><p><b>${eur(pay)}</b> Lohn · <b>${xp} EP</b>${rep?' · Wiederholung: halber Lohn':''}</p>${L1>L0?`<p><b>Aufgestiegen: ${RN[L1-1]}, Stufe ${L1}!</b> Neue Aufträge sind frei.</p>`:''}<div class="mact"><button class="pri" data-go="jobs" data-close>Zum Auftragsbuch</button><button class="sec" data-close>Im Labor bleiben</button></div>`);
+ renderAll();}
+
+/* ---------- Auftragsbuch, Laborbedarf ---------- */
+function renderJobs(){const L=lvl(),dn=Object.keys(S.done).length,stars=Object.values(S.done).reduce((a,b)=>a+b,0),cur=cj();
+ $('#jobsum').innerHTML=`<div><b>${RN[L-1]}</b><span>Stufe ${L} · ${S.xp} EP</span></div><div><b>${dn} / ${J.length}</b><span>Aufträge erledigt</span></div><div><b>${stars} / ${J.length*3}</b><span>Sterne</span></div>${cur?`<div><b>${esc(cur.title)}</b><span>läuft gerade</span></div>`:''}`;
+ $('#jobList').innerHTML=J.map(j=>{const st=S.done[j.id]||0,lock=j.lvl>L,ac=S.cur&&S.cur.id===j.id,miss=[...new Set(j.st.flatMap(k=>ST[k].eq))].filter(k=>!has(k));
+  return `<article class="job${lock?' lock':''}${ac?' act':''}"><p class="cust">${esc(j.cust)} · ${esc(j.place)}</p><h3>${esc(j.title)}</h3><div class="tags"><span class="tag">${esc(j.kind)}</span>${j.st.map(k=>`<span class="tag">${ST[k].n}</span>`).join('')}${st?'<span class="tag ys">erledigt</span>':''}</div><p>${esc(j.text)}</p>${miss.length&&!lock?`<p class="small">Fehlt im Labor: ${miss.map(k=>EQ[k].n).join(', ')}</p>`:''}<div class="jf"><span class="pay">${eur(st?j.pay/2:j.pay)}</span><span class="stars" aria-label="${st} von 3 Sternen">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span>${lock?`<span class="lk">ab Stufe ${j.lvl}</span>`:ac?'<button class="sec" data-go="lab">Weiterarbeiten</button>':miss.length?'<button class="sec" data-go="shop">Zum Laborbedarf</button>':`<button class="pri" data-acc="${j.id}"${S.cur?' disabled title="Erst den laufenden Auftrag abschließen"':''}>${st?'Wiederholen':'Annehmen'}</button>`}</div></article>`;}).join('');}
+function accept(id){const j=JOB(id);if(!j||S.cur||j.lvl>lvl())return;audioInit();S.cur={id,k:0,errs:0,hints:0,fails:0,res:{}};save();sfx('click');LOG.length=0;say(`Auftrag angenommen: ${j.title}.`,'ok');startJobStation();}
+function renderShop(){$('#shopList').innerHTML=Object.entries(EQ).map(([k,e])=>{const own=has(k),uses=SORDER.filter(s=>ST[s].eq.includes(k)).map(s=>ST[s].n);return `<div class="item">${EQI[k]}<div class="it"><h3>${e.n}</h3><p>${e.d}</p><p>Für: ${uses.join(', ')}</p></div><div class="buy">${own?'<span class="tag ys">vorhanden</span>':`<b>${eur(e.pr)}</b><button class="pri" data-buy="${k}"${S.money<e.pr?' disabled':''}>Kaufen</button>`}</div></div>`;}).join('');}
+function buy(k){const e=EQ[k];if(!e||has(k)||S.money<e.pr)return;audioInit();S.money-=e.pr;S.eq[k]=1;save();sfx('cash');say(`${e.n} gekauft.`,'ok');renderShop();renderStations();}
+
+/* ---------- Lernecke ---------- */
+const BZ=[
+ ['Das Ausbreitmaß wird nach 15 Hubschlägen gemessen.',1,'Die Tischplatte wird 15-mal angehoben und fallen gelassen, dann wird gemessen.'],
+ ['Beim Ausbreitversuch füllt man die Form in drei Lagen.',0,'Es sind zwei Lagen, jede mit 10 Stößen.'],
+ ['Ein Ausbreitmaß von 450 mm gehört zur Klasse F3.',1,'F3 reicht von 420 bis 480 mm.'],
+ ['F5 steht für einen steifen Beton.',0,'F5 ist sehr fließfähig (560–620 mm). Steif ist F1.'],
+ ['Nach dem Abstreichen wartet man 30 Sekunden, bevor die Form abgezogen wird.',1,'Dann wird die Form in 3 bis 6 Sekunden senkrecht abgezogen.'],
+ ['Ein trockener Ausbreittisch kann das Ausbreitmaß verkleinern.',1,'Er saugt Wasser aus dem Beton und bremst das Ausbreiten.'],
+ ['Frischbeton darf bei der Lieferung nicht kälter als +5 °C sein.',1,'Das ist die Mindesttemperatur bei Lieferung.'],
+ ['Frischbeton darf im Allgemeinen bis +40 °C eingebaut werden.',0,'Die Grenze liegt im Allgemeinen bei +30 °C.'],
+ ['Bei Lufttemperaturen unter −3 °C muss der Frischbeton mindestens +10 °C haben.',1,'Und diese Temperatur muss mindestens 3 Tage gehalten werden.'],
+ ['Die Frischbetonrohdichte ist die Masse des Betons geteilt durch das Behältervolumen.',1,'ρ = (m₂ − m₁) / V.'],
+ ['Normaler Frischbeton hat eine Rohdichte von etwa 1 200 kg/m³.',0,'Normalbeton liegt frisch meist bei etwa 2 300 bis 2 450 kg/m³.'],
+ ['Luftporen im LP-Beton verbessern den Widerstand gegen Frost und Tausalz.',1,'Gefrierendes Wasser kann in die Poren ausweichen.'],
+ ['Bei Größtkorn 16 mm muss LP-Beton im Mittel mindestens 4,5 % Luft enthalten.',1,'8 mm: 5,5 %, 16 mm: 4,5 %, 32 mm: 4,0 %, 63 mm: 3,5 %.'],
+ ['Je größer das Größtkorn, desto mehr Luftporen braucht LP-Beton.',0,'Umgekehrt: Größeres Korn braucht weniger Zementleim und damit weniger Luft.'],
+ ['Zu langes Rütteln kann bei LP-Beton Luftporen austreiben.',1,'Deshalb nur so lange verdichten wie nötig.'],
+ ['Beim Luftporentopf muss der Zeiger vor dem Überströmen genau auf der Startmarke stehen.',1,'Sonst stimmt der abgelesene Luftgehalt nicht.'],
+ ['Ein Prüfwürfel hat 150 mm Kantenlänge.',1,'Seine Druckfläche ist 22 500 mm².'],
+ ['Bei C25/30 ist 30 N/mm² die Würfeldruckfestigkeit.',1,'Die zweite Zahl gilt für den Würfel, die erste für den Zylinder.'],
+ ['Bei C30/37 steht die 30 für die Würfelfestigkeit.',0,'Die 30 gilt für den Zylinder, der Würfel muss 37 N/mm² erreichen.'],
+ ['Trocken gelagerte Würfel werden mit 0,92 auf Wasserlagerung umgerechnet.',1,'fc,cube = 0,92 · fc,dry für Normalbeton bis C50/60.'],
+ ['Nach DIN 1045-2 bleiben die Würfel bis zum 28. Tag unter Wasser.',0,'Bei der Trockenlagerung: 1 Tag Form, 6 Tage Wasser, 21 Tage Luft.'],
+ ['Würfel werden so in die Presse gelegt, dass die Einfüllseite oben liegt.',0,'Sie werden um 90° gedreht: Gedrückt wird auf zwei Schalungsflächen.'],
+ ['Die Belastungsgeschwindigkeit bei der Würfelprüfung beträgt 0,6 ± 0,2 N/mm² je Sekunde.',1,'Schneller belastet ergibt zu hohe Werte.'],
+ ['Die Druckfestigkeit ist die Höchstkraft geteilt durch die belastete Fläche.',1,'fc = F / A, zum Beispiel 900 000 N / 22 500 mm² = 40 N/mm².'],
+ ['Würfel dürfen sofort nach dem Abziehen ausgeschalt werden.',0,'Frühestens nach 16 Stunden, spätestens nach 3 Tagen.'],
+ ['Bei der Annahmeprüfung mit 3 Würfeln darf ein Einzelwert höchstens 4 N/mm² unter fck,cube liegen.',1,'Außerdem muss der Mittelwert mindestens fck,cube + 1 erreichen.'],
+ ['Zu kurz gerüttelte Würfel haben Lufteinschlüsse und eine zu niedrige Festigkeit.',1,'Kiesnester und Poren schwächen den Würfel.'],
+ ['Der Wassergehalt bei der Darrprobe bezieht sich auf die Feuchtmasse.',0,'Er bezieht sich auf die Trockenmasse.'],
+ ['Gesteinskörnung wird bei (110 ± 5) °C bis zur Massekonstanz getrocknet.',1,'Massekonstanz: Die Masse ändert sich um höchstens 0,1 %.'],
+ ['Heiße Proben wiegt man sofort, damit kein Wasser zurück in die Probe zieht.',0,'Erst abkühlen lassen – aufsteigende warme Luft verfälscht die Wägung.'],
+ ['Für die Siebanalyse eines Korngemischs 0/16 braucht man mindestens 2,6 kg Messprobe.',1,'8 mm: 0,6 kg, 16 mm: 2,6 kg, 32 mm: 10 kg.'],
+ ['Mit dem Riffelteiler halbiert man eine Probe.',1,'So entsteht eine Messprobe, die der ganzen Lieferung entspricht.'],
+ ['Im Siebturm liegt das gröbste Sieb ganz unten.',0,'Unten liegt die Auffangschale, oben das gröbste Sieb.'],
+ ['Der Durchgang ist der Anteil, der durch ein Sieb hindurchfällt.',1,'Der Rest bleibt als Rückstand liegen.'],
+ ['Ein großer k-Wert bedeutet eine feine Gesteinskörnung.',0,'Ein großer k-Wert bedeutet grobe Körnung und weniger Wasseranspruch.'],
+ ['Eine Sieblinie zwischen A und B liegt im günstigen Bereich.',1,'Zwischen B und C ist sie brauchbar, über C zu fein.'],
+ ['Eine Sieblinie oberhalb von C ist besonders grob.',0,'Über C ist sie zu fein – viel Mehlkorn und Sand.'],
+ ['Der w/z-Wert ist die Wassermasse geteilt durch die Zementmasse.',1,'Gemeint ist das wirksame Wasser.'],
+ ['Ein höherer w/z-Wert ergibt eine höhere Festigkeit.',0,'Mehr Wasser bedeutet mehr Kapillarporen und weniger Festigkeit.'],
+ ['Feuchter Sand bringt Wasser mit, deshalb wird das Zugabewasser verringert.',1,'Die Eigenfeuchte wird vom Zugabewasser abgezogen.']
+];
+const RT=[
+ ()=>{const z=pick([280,300,320,340,360]),w=pick([150,155,160,165,170,175,180,185,190]);return{q:`Eine Rezeptur enthält ${z} kg Zement und ${w} kg wirksames Wasser je m³. Wie groß ist der w/z-Wert?`,v:w/z,t:.006,u:'',d:2,s:`w/z = ${w} / ${z} = ${nf(w/z,2)}`};},
+ ()=>{const mt=r1(rnd(800,1200)),w=rnd(2,8),mf=r1(mt*(1+w/100)),W=(mf-mt)/mt*100;return{q:`Darrprobe: Die feuchte Probe wiegt ${nf(mf,1)} g, trocken ${nf(mt,1)} g. Wie hoch ist der Wassergehalt?`,v:W,t:.06,u:'%',d:1,s:`w = (${nf(mf,1)} − ${nf(mt,1)}) / ${nf(mt,1)} · 100 = ${nf(W,1)} %`};},
+ ()=>{const m1=r3(rnd(6,7.5)),rho=Math.round(rnd(2280,2420)),m2=r3(m1+rho*.008),X=(m2-m1)/8*1000;return{q:`Messbehälter 8,00 l: leer ${nf(m1,3)} kg, gefüllt ${nf(m2,3)} kg. Wie groß ist die Frischbetonrohdichte?`,v:X,t:2.5,u:'kg/m³',d:0,big:1,s:`ρ = (${nf(m2,3)} − ${nf(m1,3)}) kg / 8,00 dm³ = ${nf(X/1000,3)} kg/dm³ = ${nf(X)} kg/m³`};},
+ ()=>{const F=r1(rnd(560,1250)),f=F*1000/22500;return{q:`Ein Würfel mit 150 mm Kantenlänge bricht bei ${nf(F,1)} kN. Wie groß ist die Druckfestigkeit?`,v:f,t:.06,u:'N/mm²',d:1,s:`fc = ${nf(F,1)} · 1000 N / 22 500 mm² = ${nf(f,1)} N/mm²`};},
+ ()=>{const fd=r1(rnd(28,58));return{q:`Ein nach DIN 1045-2 trocken gelagerter Würfel hat fc,dry = ${nf(fd,1)} N/mm². Wie groß ist fc,cube?`,v:fd*.92,t:.06,u:'N/mm²',d:1,s:`fc,cube = 0,92 · ${nf(fd,1)} = ${nf(fd*.92,1)} N/mm²`};},
+ ()=>{const a=pick([380,420,450,470,500,530,580]),o=pick([10,20]);return{q:`Beim Ausbreitversuch misst du d₁ = ${a+o} mm und d₂ = ${a-o} mm. Wie groß ist das Ausbreitmaß?`,v:a,t:1,u:'mm',d:0,big:1,s:`a = (${a+o} + ${a-o}) / 2 = ${a} mm, das ist Klasse ${kcl(a)}`};},
+ ()=>{const m=pick([700,740,780,820,860]),w=r1(rnd(3,7)),f=m*(1+w/100);return{q:`Die Rezeptur verlangt ${m} kg Sand trocken. Der Sand hat ${nf(w,1)} % Eigenfeuchte. Wie viel feuchten Sand musst du abwiegen?`,v:f,t:1,u:'kg',d:1,s:`${m} · (1 + ${nf(w,1)} / 100) = ${nf(f,1)} kg. Das Zugabewasser sinkt um ${nf(m*w/100,1)} kg.`};},
+ ()=>{const z=pick([280,300,320,340]),w=pick([160,170,175,180]),l=pick([15,20]),g=1000-z/3.1-w-l;return{q:`Stoffraumrechnung für 1 m³: ${z} kg Zement (ρ = 3,1 kg/dm³), ${w} kg Wasser, ${l} dm³ Luftporen. Wie viel Volumen bleibt für die Gesteinskörnung?`,v:g,t:.6,u:'dm³',d:1,s:`1000 − ${z} / 3,1 − ${w} − ${l} = ${nf(g,1)} dm³`};},
+ ()=>{const M=pick([2800,3000,3200]),r=r1(rnd(1100,1700)),D=(M-r)/M*100;return{q:`Siebanalyse: Messprobe ${nf(M)} g. Auf dem 4-mm-Sieb und allen gröberen Sieben liegen zusammen ${nf(r,1)} g. Wie groß ist der Durchgang durch das 4-mm-Sieb?`,v:D,t:.15,u:'%',d:1,s:`D = (${nf(M)} − ${nf(r,1)}) / ${nf(M)} · 100 = ${nf(D,1)} %`};},
+ ()=>{const L=SL[16],t=rnd(.2,.8),D=L.s.map((_,i)=>i===6?100:Math.round(L.A[i]+t*(L.B[i]-L.A[i]))),k=D.reduce((a,d)=>a+100-d,0)/100;return{q:`Durchgänge in % bei 0,25 / 0,5 / 1 / 2 / 4 / 8 / 16 mm: ${D.join(' / ')}. Wie groß ist der k-Wert?`,v:k,t:.011,u:'',d:2,s:`Rückstände: ${D.map(d=>100-d).join(' + ')} = ${D.reduce((a,d)=>a+100-d,0)}, geteilt durch 100 gibt k = ${nf(k,2)}`};}
+];
+let LQ={mode:null};
+function stopBz(){if(LQ.tm){clearInterval(LQ.tm);LQ.tm=null;}}
+function renderLearn(){const el=$('#learn');
+ if(!LQ.mode){el.innerHTML=`<div class="grid"><div class="card"><h3>Blitzrunde</h3><p>60 Sekunden: Stimmt die Aussage oder nicht? Jede richtige Antwort bringt 10 Punkte, Serien geben Bonus. Am PC geht es auch mit den Tasten R und F.</p><p class="best">Bestwert: ${S.hs.bz} Punkte</p><p class="small">Je richtige Antwort 3 € und 2 EP</p><button class="pri" data-lq="bz">Blitzrunde starten</button></div><div class="card"><h3>Rechentraining</h3><p>8 Aufgaben aus dem Laboralltag: w/z-Wert, Wassergehalt, Rohdichte, Druckfestigkeit, Durchgang, k-Wert, Stoffraum. Mit Lösungsweg.</p><p class="best">Bestwert: ${S.hs.rt} von 8</p><p class="small">Je richtige Antwort 8 € und 4 EP</p><button class="pri" data-lq="rt">Rechentraining starten</button></div></div>`;return;}
+ if(LQ.mode==='bz'){
+  if(LQ.over){const rw=LQ.ok;el.innerHTML=`<div class="qz"><h2>Zeit ist um!</h2><p class="qsc"><span>${LQ.score} Punkte</span><span>${LQ.ok} von ${LQ.n} richtig</span><span>+${eur(rw*3)} · +${rw*2} EP</span>${LQ.best?'<span>Neuer Bestwert!</span>':''}</p>${LQ.wrong.length?`<h3>Zum Merken</h3><ul class="wl">${LQ.wrong.map(i=>`<li><b>${BZ[i][1]?'Stimmt':'Stimmt nicht'}:</b> ${esc(BZ[i][0])} <span class="small">${esc(BZ[i][2])}</span></li>`).join('')}</ul>`:'<p>Alles richtig – stark!</p>'}<div class="qrow"><button class="pri" data-lq="bz">Nochmal</button><button class="sec" id="lqBack">Zur Lernecke</button></div></div>`;return;}
+  const b=BZ[LQ.q],f=LQ.fb;el.innerHTML=`<div class="qz"><div class="qsc"><span id="bzt">${Math.ceil(LQ.t)} s</span><span>${LQ.score} Punkte</span><span>Serie ${LQ.streak}</span></div><div class="qbar"><i id="bzb" style="width:${LQ.t/60*100}%"></i></div><p class="qst">${esc(b[0])}</p><div class="qrow"><button class="pri" id="bzR">Stimmt (R)</button><button class="sec" id="bzF">Stimmt nicht (F)</button></div>${f?`<p class="qfb ${f.ok?'ok':'no'}"><b>${f.ok?'Richtig.':'Falsch.'}</b> ${esc(f.t)} – ${f.v?'stimmt':'stimmt nicht'}. ${esc(f.e)}</p>`:''}</div>`;return;}
+ const q=LQ.list[LQ.i];
+ if(LQ.end){el.innerHTML=`<div class="qz"><h2>Geschafft</h2><p class="qsc"><span>${LQ.ok} von 8 richtig</span><span>+${eur(LQ.ok*8)} · +${LQ.ok*4} EP</span>${LQ.best?'<span>Neuer Bestwert!</span>':''}</p><div class="qrow"><button class="pri" data-lq="rt">Neue Aufgaben</button><button class="sec" id="lqBack">Zur Lernecke</button></div></div>`;return;}
+ el.innerHTML=`<div class="qz"><div class="qsc"><span>Aufgabe ${LQ.i+1} von 8</span><span>${LQ.ok} richtig</span></div><p class="qst">${esc(q.q)}</p><div class="qrow"><input class="qin" id="rtin" inputmode="decimal" autocomplete="off" aria-label="Ergebnis"${LQ.ans?' disabled':''} value="${esc(LQ.raw||'')}"><span>${q.u}</span>${LQ.ans?'<button class="pri" id="rtNext">Weiter</button>':'<button class="pri" id="rtChk">Prüfen</button>'}</div>${LQ.ans?`<p class="qfb ${LQ.ans==='ok'?'ok':'no'}"><b>${LQ.ans==='ok'?'Richtig.':'Leider nicht.'}</b> ${esc(q.s)}</p>`:''}</div>`;
+ if(!LQ.ans){const i=$('#rtin');i&&i.focus();}else{const b=$('#rtNext');b&&b.focus();}}
+function startBz(){stopBz();LQ={mode:'bz',t:60,score:0,streak:0,ok:0,n:0,wrong:[],deck:shuf(BZ.map((_,i)=>i)),fb:null,over:0};LQ.q=LQ.deck.pop();renderLearn();
+ LQ.tm=setInterval(()=>{LQ.t-=.1;const b=$('#bzb'),t=$('#bzt');if(b)b.style.width=Math.max(0,LQ.t/60*100)+'%';if(t)t.textContent=Math.max(0,Math.ceil(LQ.t))+' s';if(LQ.t<=0)endBz();},100);}
+function endBz(){stopBz();LQ.over=1;S.money+=LQ.ok*3;S.xp+=LQ.ok*2;if(LQ.score>S.hs.bz){S.hs.bz=LQ.score;LQ.best=1;}save();sfx(LQ.ok?'cash':'err');renderLearn();}
+function ansBz(v){if(LQ.mode!=='bz'||LQ.over)return;audioInit();const b=BZ[LQ.q],ok=!!b[1]===v;LQ.n++;if(ok){LQ.ok++;LQ.streak++;LQ.score+=10+Math.min(10,(LQ.streak-1)*2);sfx('ok');}else{LQ.streak=0;LQ.wrong.push(LQ.q);sfx('err');}LQ.fb={ok,e:b[2],t:b[0],v:!!b[1]};if(!LQ.deck.length)LQ.deck=shuf(BZ.map((_,i)=>i));LQ.q=LQ.deck.pop();renderLearn();}
+function startRt(){stopBz();LQ={mode:'rt',i:0,ok:0,list:shuf(RT).slice(0,8).map(g=>g()),ans:null,raw:''};renderLearn();}
+function rtCheck(){const q=LQ.list[LQ.i],raw=$('#rtin').value,v=pnum(raw,q.big);if(isNaN(v)){$('#rtin').focus();return;}audioInit();LQ.raw=raw;const ok=Math.abs(v-q.v)<=q.t+1e-9;LQ.ans=ok?'ok':'no';if(ok)LQ.ok++;sfx(ok?'ok':'err');renderLearn();}
+function rtNext(){LQ.i++;LQ.ans=null;LQ.raw='';if(LQ.i>=8){LQ.end=1;S.money+=LQ.ok*8;S.xp+=LQ.ok*4;if(LQ.ok>S.hs.rt){S.hs.rt=LQ.ok;LQ.best=1;}save();sfx('cash');}renderLearn();}
+
+/* ---------- Rahmen ---------- */
+function renderTop(){$('#money').textContent=eur(S.money);const L=lvl();$('#rank').textContent=`${RN[L-1]} · Stufe ${L} · ${S.xp} EP`;const a=LV[L-1],z=LV[L]||a+500;$('#xpbar').style.width=clamp((S.xp-a)/(z-a)*100,0,100)+'%';$('#snd').textContent=S.snd?'Ton an':'Ton aus';}
+function setView(v){if(v!=='learn')stopBz();if(v!=='lab'){hum(false);if(R.st&&R.st.vib){R.st.vib=0;}}view=v;$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);$$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+ if(v==='lab'){renderStations();renderUI();}else if(v==='jobs')renderJobs();else if(v==='shop')renderShop();else if(v==='learn'){if(LQ.mode==='bz'&&!LQ.over)LQ={mode:null};renderLearn();}}
+function renderAll(){renderTop();renderStations();if(view==='lab')renderUI();else if(view==='jobs')renderJobs();else if(view==='shop')renderShop();else renderLearn();}
+let lastFocus=null;
+function openModal(h){lastFocus=document.activeElement;$('#mbody').innerHTML=h;$('#modal').hidden=false;const b=$('#mbody button, #mbody input');b&&b.focus();}
+function closeModal(){$('#modal').hidden=true;if(lastFocus&&document.body.contains(lastFocus))try{lastFocus.focus();}catch(e){}}
+function askAbort(){openModal(`<h2>Auftrag abbrechen?</h2><p>Der Fortschritt in diesem Auftrag geht verloren. Du kannst ihn später neu annehmen.</p><div class="mact"><button class="pri" id="abortY">Ja, abbrechen</button><button class="sec" data-close>Weiterarbeiten</button></div>`);}
+function doAbort(){S.cur=null;R={sid:null,st:null,prac:false};hum(false);save();closeModal();say('Auftrag abgebrochen.');renderAll();}
+function askReset(){openModal(`<h2>Spielstand zurücksetzen?</h2><p>Geld, Erfahrung, Geräte und Sterne werden gelöscht.</p><div class="mact"><button class="pri" id="resetY">Ja, neu anfangen</button><button class="sec" data-close>Abbrechen</button></div>`);}
+function doReset(){S=fresh();S.seen=true;R={sid:null,st:null,prac:false};LQ={mode:null};stopBz();hum(false);save();closeModal();LOG.length=0;say('Neuer Spielstand.');renderAll();}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;
+ if(t.matches('a[href^="#hb-"]')){e.preventDefault();const el=document.getElementById(t.getAttribute('href').slice(1));el&&el.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ if(t.disabled)return;
+ if(t.dataset.a){act(t.dataset.a);return;}
+ if(t.dataset.v){setView(t.dataset.v);return;}
+ if(t.dataset.st){audioInit();clickStation(t.dataset.st);return;}
+ if(t.dataset.acc){accept(t.dataset.acc);return;}
+ if(t.dataset.buy){buy(t.dataset.buy);return;}
+ if(t.dataset.lq){audioInit();t.dataset.lq==='bz'?startBz():startRt();return;}
+ if(t.dataset.pr){closeModal();audioInit();practice(t.dataset.pr);return;}
+ if('close' in t.dataset)closeModal();
+ if(t.dataset.go)setView(t.dataset.go);
+ switch(t.id){
+  case'snd':S.snd=!S.snd;if(!S.snd)hum(false);else audioInit();save();break;
+  case'help':case'help2':openModal($('#hb').innerHTML);break;
+  case'chk':checkProto();break;case'tip':tip();break;
+  case'abort':askAbort();break;case'abortY':doAbort();break;
+  case'submit':submitReport();break;
+  case'reset':askReset();break;case'resetY':doReset();break;
+  case'bzR':ansBz(true);break;case'bzF':ansBz(false);break;
+  case'lqBack':stopBz();LQ={mode:null};renderLearn();break;
+  case'rtChk':rtCheck();break;case'rtNext':rtNext();break;
+ }});
+document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!R.st)return;R.st.inp[f]=e.target.value;if(f[0]==='D')drawSL();});
+document.addEventListener('keydown',e=>{
+ if(!$('#modal').hidden){if(e.key==='Escape'&&$('#mbody [data-close]'))closeModal();return;}
+ if(view==='learn'&&LQ.mode==='bz'&&!LQ.over&&!e.ctrlKey&&!e.metaKey){if(e.key==='r'||e.key==='R'){ansBz(true);e.preventDefault();}if(e.key==='f'||e.key==='F'){ansBz(false);e.preventDefault();}}
+ if(view==='learn'&&LQ.mode==='rt'&&e.key==='Enter'){e.preventDefault();if(LQ.ans)rtNext();else if(e.target.id==='rtin')rtCheck();}
+ if(view==='lab'&&e.key==='Enter'&&e.target.dataset&&e.target.dataset.f&&e.target.tagName==='INPUT'){e.preventDefault();const all=$$('#proto [data-f]'),i=all.indexOf(e.target);if(i>=0&&all[i+1])all[i+1].focus();else $('#chk')&&$('#chk').focus();}
+});
+
+/* ---------- Start ---------- */
+setView('lab');renderTop();
+if(S.cur&&cj())startJobStation();else S.cur=null;
+requestAnimationFrame(loop);
+if(!S.seen){S.seen=true;save();openModal(`<h2>Willkommen im Prüflabor</h2><p>Du fängst als Azubi im Baustofflabor an. So läuft es:</p><ul class="chk"><li>Im <b>Auftragsbuch</b> einen Auftrag annehmen.</li><li>Am Laborplatz die Handgriffe in der richtigen Reihenfolge antippen.</li><li>Rechts die Messwerte ins <b>Prüfprotokoll</b> eintragen und auswerten.</li><li>Prüfbericht abgeben, Fachfrage beantworten, Lohn kassieren.</li><li>Mit dem Lohn neue Geräte im <b>Laborbedarf</b> kaufen.</li></ul><p>Grenzwerte und Formeln stehen im Handbuch. In der Lernecke kannst du dazuverdienen.</p><div class="mact"><button class="pri" data-go="jobs" data-close>Zum Auftragsbuch</button><button class="sec" id="help2">Handbuch lesen</button></div>`);}
+else say('Willkommen zurück im Labor.');
+}
+</script>
+</body>
+</html>

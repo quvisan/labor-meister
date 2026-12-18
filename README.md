@@ -6,7 +6,7 @@ Baustoff-Prüflabor als Lernspiel und Simulator für Verfahrensmechaniker/-innen
 
 `index.html` herunterladen und im Browser öffnen. Es wird nichts installiert. Spielstand, Geld und Bestwerte bleiben im Browser gespeichert.
 
-Mit GitHub Pages (Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`) läuft das Spiel auch direkt als Webseite unter https://quvisan.github.io/labor--meister/.
+Mit GitHub Pages (Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/ (root)`) läuft das Spiel auch direkt als Webseite unter https://quvisan.github.io/labor-meister/.
 
 ## Inhalt
 
